@@ -19,6 +19,33 @@ import "./globals.css";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+function normalizeNavHref(href?: string): string {
+  if (!href) return "/";
+  const trimmed = href.trim();
+  const hashMap: Record<string, string> = {
+    "/#home": "/",
+    "/#about": "/about",
+    "/#sessions": "/sessions",
+    "/#committee": "/committee",
+    "/#speakers": "/speakers",
+    "/#venue": "/venue",
+    "/#contact": "/contact"
+  };
+  if (hashMap[trimmed]) return hashMap[trimmed];
+  if (trimmed.startsWith("/ICGIT/")) {
+    return normalizeNavHref(trimmed.slice("/ICGIT".length));
+  }
+  if (trimmed === "/ICGIT") return "/";
+  return trimmed;
+}
+
+function normalizeLinkList(
+  links?: Array<{ label: string; href: string }>
+): Array<{ label: string; href: string }> | undefined {
+  if (!Array.isArray(links) || links.length === 0) return undefined;
+  return links.map((item) => ({ ...item, href: normalizeNavHref(item.href) }));
+}
+
 function resolveFaviconUrl(src?: string): string {
   if (!src) return "/ICGIT/favicon.ico";
   if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("data:")) {
@@ -198,12 +225,14 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           brandSubtitle: brandingVal.brandSubtitle || fileBranding?.brandSubtitle || "GLOBAL INNOVATION & TECHNOLOGY"
         };
 
-        const menuItems = rawMenuItems && Array.isArray(rawMenuItems) && rawMenuItems.length > 0
-          ? rawMenuItems.map((item) => {
-              if (item.label === "Committee" && item.href === "/#committee") return { ...item, href: "/committee" };
-              if (item.label === "Speakers" && item.href === "/#speakers") return { ...item, href: "/speakers" };
-              return item;
-            })
+        const menuItems = normalizeLinkList(rawMenuItems);
+        const rawFooter = (footerSetting?.value as FooterProps["footerContent"]) || undefined;
+        const footerContent = rawFooter
+          ? {
+              ...rawFooter,
+              quickLinks: normalizeLinkList(rawFooter.quickLinks),
+              resourceLinks: normalizeLinkList(rawFooter.resourceLinks)
+            }
           : undefined;
 
         return {
@@ -212,7 +241,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           themeTokens: activeTheme?.tokens || null,
           conferenceInfo,
           eventDates: { start: conf?.startDate?.toISOString() || "2026-12-08", end: conf?.endDate?.toISOString() || "2026-12-10", mode: conf?.mode || "HYBRID" },
-          footerContent: (footerSetting?.value as FooterProps["footerContent"]) || undefined,
+          footerContent,
           faviconUrl
         };
       } catch (e) {
@@ -255,7 +284,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         } catch {}
 
         return {
-          menuItems: fallbackMenu,
+          menuItems: normalizeLinkList(fallbackMenu),
           branding: fallbackBranding,
           themeTokens: null,
           conferenceInfo: fallbackConference,

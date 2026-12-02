@@ -51,7 +51,7 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
           return;
         }
       }
-      setActiveHref(items[0]?.href || "/#home");
+      setActiveHref(items[0]?.href || "/");
     } else {
       const match = items.find(
         (i) => i.href === pathname || i.href === pathname + "/" || (pathname.startsWith(i.href) && i.href !== "/" && !i.href.startsWith("/#"))
@@ -70,9 +70,10 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
       const id = href.replace("/#", "");
       if (pathname === "/" || pathname === "/ICGIT" || pathname === "/ICGIT/") {
         e.preventDefault();
+        const base = window.location.pathname.startsWith("/ICGIT") ? "/ICGIT" : "";
         if (id === "home") {
           window.scrollTo({ top: 0, behavior: "smooth" });
-          window.history.pushState(null, "", href);
+          window.history.pushState(null, "", base || "/");
           return;
         }
         const element = document.getElementById(id);
@@ -85,7 +86,7 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
             top: Math.max(0, targetY),
             behavior: "smooth"
           });
-          window.history.pushState(null, "", href);
+          window.history.pushState(null, "", `${base}/${id}`);
         }
       } else {
         // Save target in session so home page auto-scrolls directly to the section heading
