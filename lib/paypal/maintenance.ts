@@ -7,45 +7,15 @@ import { commitState, reconcile } from "./service";
 import { paypalConfig } from "./config";
 
 /** Run once a minute from a singleton scheduler. Database leases also protect overlapping workers. */
-export async function maintainPayments() {
-  const config = paypalConfig("reconcile");
-  let reconciled = 0,
-    errors = 0,
-    sent = 0;
-  const payments = await prisma.payment.findMany({
-    where: {
-      provider: "PAYPAL",
-      environment: config.PAYPAL_ENV,
-      merchantId: config.PAYPAL_MERCHANT_ID,
-      paypalOrderId: { not: null },
-      deletedAt: null,
-      status: { notIn: ["REFUNDED", "REVERSED", "CANCELLED"] },
-      OR: [
-        { lastReconciledAt: null },
-        { lastReconciledAt: { lt: new Date(Date.now() - 60_000) } }
-      ]
-    },
-    orderBy: { lastReconciledAt: { sort: "asc", nulls: "first" } },
-    take: 20
-  });
-  for (const payment of payments) {
-    try {
-      const result = await reconcile(payment);
-      await commitState(payment, result.state, result.captureId);
-      reconciled++;
-    } catch {
-      errors++;
-      await prisma.payment.updateMany({
-        where: { id: payment.id },
-        data: { lastReconciledAt: new Date() }
-      });
-    }
-  }
+export async function processPaymentOutbox(config = paypalConfig()) {
+  let sent = 0,
+    errors = 0;
   const smtp = process.env.EMAIL_PROVIDER === "smtp";
-  if (
-    (smtp ? smtpConfigured() : !!process.env.RESEND_API_KEY) &&
-    process.env.PAYMENT_EMAIL_FROM
-  ) {
+  const from =
+    process.env.PAYMENT_EMAIL_FROM ||
+    process.env.SMTP_FROM ||
+    process.env.SMTP_USER;
+  if ((smtp ? smtpConfigured() : !!process.env.RESEND_API_KEY) && from) {
     const resend = smtp ? undefined : new Resend(process.env.RESEND_API_KEY!);
     const jobs = await prisma.paymentOutbox.findMany({
       where: {
@@ -129,7 +99,7 @@ export async function maintainPayments() {
           continue;
         }
         const message = {
-          from: process.env.PAYMENT_EMAIL_FROM,
+          from,
           to: payment.registration.email,
           ...paymentConfirmationEmail({
             name: payment.registration.fullName,
@@ -179,6 +149,44 @@ export async function maintainPayments() {
       }
     }
   }
+  return { sent, errors };
+}
+
+export async function maintainPayments() {
+  const config = paypalConfig("reconcile");
+  let reconciled = 0,
+    errors = 0;
+  const payments = await prisma.payment.findMany({
+    where: {
+      provider: "PAYPAL",
+      environment: config.PAYPAL_ENV,
+      merchantId: config.PAYPAL_MERCHANT_ID,
+      paypalOrderId: { not: null },
+      deletedAt: null,
+      status: { notIn: ["REFUNDED", "REVERSED", "CANCELLED"] },
+      OR: [
+        { lastReconciledAt: null },
+        { lastReconciledAt: { lt: new Date(Date.now() - 60_000) } }
+      ]
+    },
+    orderBy: { lastReconciledAt: { sort: "asc", nulls: "first" } },
+    take: 20
+  });
+  for (const payment of payments) {
+    try {
+      const result = await reconcile(payment);
+      await commitState(payment, result.state, result.captureId);
+      reconciled++;
+    } catch {
+      errors++;
+      await prisma.payment.updateMany({
+        where: { id: payment.id },
+        data: { lastReconciledAt: new Date() }
+      });
+    }
+  }
+  const outbox = await processPaymentOutbox(config);
+  errors += outbox.errors;
   await prisma.requestBucket.deleteMany({ where: { expiresAt: { lt: new Date() } } });
-  return { reconciled, sent, errors };
+  return { reconciled, sent: outbox.sent, errors };
 }

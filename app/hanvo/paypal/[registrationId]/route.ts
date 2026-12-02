@@ -1,6 +1,7 @@
 import { z, ZodError } from "zod";
 import { NextResponse } from "next/server";
 import { paypalConfig, PaymentError } from "@/lib/paypal/config";
+import { processPaymentOutbox } from "@/lib/paypal/maintenance";
 import { captureOrder, createOrder, statusPayment } from "@/lib/paypal/service";
 import {
   csrfToken,
@@ -64,6 +65,9 @@ export async function POST(request: Request, context: Context) {
       body.action === "create"
         ? await createOrder(id, capability)
         : await captureOrder(id, capability);
+    if (body.action === "capture" && "status" in result && result.status === "PAID") {
+      await processPaymentOutbox().catch(() => {});
+    }
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return safeError(error);

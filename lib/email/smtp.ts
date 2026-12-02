@@ -14,8 +14,17 @@ const configSchema = z
     (c) => c.SMTP_PORT !== 465 || c.SMTP_SECURE === "true",
     "Port 465 requires implicit TLS."
   );
+function smtpEnv() {
+  return {
+    ...process.env,
+    SMTP_PASSWORD:
+      process.env.SMTP_PASSWORD !== undefined
+        ? process.env.SMTP_PASSWORD
+        : process.env.SMTP_PASS
+  };
+}
 export function smtpConfigured() {
-  return configSchema.safeParse(process.env).success;
+  return configSchema.safeParse(smtpEnv()).success;
 }
 export class SmtpDeliveryError extends Error {
   constructor(public readonly safeToRetry: boolean) {
@@ -23,7 +32,7 @@ export class SmtpDeliveryError extends Error {
   }
 }
 function transport() {
-  const result = configSchema.safeParse(process.env);
+  const result = configSchema.safeParse(smtpEnv());
   if (!result.success) throw new SmtpDeliveryError(true);
   const c = result.data;
   return nodemailer.createTransport({

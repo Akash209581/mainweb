@@ -40,7 +40,11 @@ class NullEmailProvider implements EmailProvider {
 class SmtpEmailProvider implements EmailProvider {
   async send(payload: EmailPayload): Promise<void> {
     await sendSmtpEmail({
-      from: process.env.SMTP_FROM || process.env.PAYMENT_EMAIL_FROM || "",
+      from:
+        process.env.SMTP_FROM ||
+        process.env.PAYMENT_EMAIL_FROM ||
+        process.env.SMTP_USER ||
+        "",
       ...payload
     });
   }
