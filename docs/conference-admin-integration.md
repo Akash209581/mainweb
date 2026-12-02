@@ -52,7 +52,7 @@ The selected database matched the initial enterprise schema but had no Prisma mi
 - `20261105000100_registration_details`: adds the already-declared mainweb registration detail columns and reference indexes, permits registrations without a package, and updates the package foreign key accordingly.
 - `20261105000200_registration_phone`: adds an optional phone field so the form value survives validation and database persistence.
 
-Both Prisma schemas/clients are aligned. No tables, columns or existing registrations were deleted. Existing registration IDs were checked after migration. The actual registration-save code was verified inside a rolled-back transaction using changed admin prices: decimal cents, accommodation nights/rooms, totals and phone persistence were checked; no verification registration or temporary pricing was retained.
+Both Prisma schemas/clients are aligned, including the PayPal lifecycle statuses and reconciliation fields. The admin registration and revenue views read the shared live records; the attendee list shows the latest payment status, amount, reference and paid time. Refresh controls request fresh server data, and registration database failures are marked so backup data is not mistaken for current data. No tables, columns or existing registrations were deleted. Existing registration IDs were checked after migration. The actual registration-save code was verified inside a rolled-back transaction using changed admin prices: decimal cents, accommodation nights/rooms, totals and phone persistence were checked; no verification registration or temporary pricing was retained.
 
 ## Verification
 
