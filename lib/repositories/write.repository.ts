@@ -130,6 +130,24 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
         if (!countryExists) throw new NotFoundError("Country not found.");
       }
 
+      const normalizedEmail = input.email.trim().toLowerCase();
+      if (typeof tx.registration?.findFirst === "function") {
+        const existingRegistration = await tx.registration.findFirst({
+          where: {
+            conferenceId: conference.id,
+            email: { equals: normalizedEmail, mode: "insensitive" },
+            deletedAt: null,
+            status: { not: "CANCELLED" }
+          },
+          select: { id: true }
+        });
+        if (existingRegistration) {
+          throw new ValidationError(
+            "This email address is already registered for this conference."
+          );
+        }
+      }
+
       const registration = await tx.registration.create({
         data: {
           conferenceId: conference.id,
@@ -140,7 +158,7 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
           fullName,
           firstName,
           lastName,
-          email: input.email,
+          email: normalizedEmail,
           phone: input.phone || null,
           organization,
           countryId: input.countryId || null,

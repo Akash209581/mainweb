@@ -54,6 +54,16 @@ The selected database matched the initial enterprise schema but had no Prisma mi
 
 Both Prisma schemas/clients are aligned, including the PayPal lifecycle statuses and reconciliation fields. The admin registration and revenue views read the shared live records; the attendee list shows the latest payment status, amount, reference and paid time. Refresh controls request fresh server data, and registration database failures are marked so backup data is not mistaken for current data. No tables, columns or existing registrations were deleted. Existing registration IDs were checked after migration. The actual registration-save code was verified inside a rolled-back transaction using changed admin prices: decimal cents, accommodation nights/rooms, totals and phone persistence were checked; no verification registration or temporary pricing was retained.
 
+## Payment and registration refresh in conference-admin
+
+The Conference Operations records endpoint at `conference-admin/app/api/portal/[slug]/records/route.ts` queries the latest non-deleted payment for each registration. It returns the provider, verified payment status, amount/currency, provider reference, paid time and reconciliation time in the registration payload. The Records table shows the provider and status, and the record detail shows the returned payment object alongside the saved participant details.
+
+Deploy mainweb and conference-admin against the same PostgreSQL database. On the conference-admin server, set `DATABASE_URL` and `DIRECT_URL` to the approved database endpoints used by mainweb, with a database role permitted to read `Registration` and `Payment`. Do not copy PayPal client secrets, webhook IDs or merchant credentials into conference-admin: PayPal verification remains exclusively in mainweb.
+
+After deploying this conference-admin source update, restart or reload only the conference-admin process and use its Refresh control. A paid payment is never inferred from a browser return or a manual dashboard edit: the records API rejects attempts to set a registration to Confirmed unless a linked payment has already reached `PAID` in the shared database. No migration is needed for this change.
+
+If the dashboard still says no payment has started after refresh, confirm both applications point to the same database and that the payment was verified in mainweb. Check server logs for the protected records endpoint's database error; do not expose a database URL or payment secret in the browser.
+
 ## Verification
 
 - Final production builds passed for both applications, including the isolated reference UI.

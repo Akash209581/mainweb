@@ -8,9 +8,18 @@ export async function submitRegistration(input: RegistrationInput, userId?: stri
   const registration = await createRegistration(input, userId, hashCapability(capability));
   const displayName = (input.fullName || `${input.first || ""} ${input.last || ""}`).trim() || "Participant";
   try {
-    await emailService.sendRegistrationConfirmation(input.email, displayName);
-  } catch {
-    console.warn("Registration acknowledgement delivery failed.");
+    await emailService.sendRegistrationConfirmation(input.email.trim().toLowerCase(), displayName, {
+      referenceNumber: registration.referenceNumber,
+      category: registration.category || undefined,
+      status: registration.isQuoteRequired
+        ? "Pending secretariat quote"
+        : "Pending payment (New)"
+    });
+  } catch (err) {
+    console.warn(
+      "Registration acknowledgement delivery failed:",
+      err instanceof Error ? err.message : "Unknown error"
+    );
   }
   return registration;
 }

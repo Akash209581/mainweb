@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { pricing, create, transaction } = vi.hoisted(() => {
+const { pricing, create, findFirst, transaction } = vi.hoisted(() => {
   const pricing = vi.fn(),
-    create = vi.fn();
+    create = vi.fn(),
+    findFirst = vi.fn();
   const tx = {
     conference: { findUnique: vi.fn().mockResolvedValue({ id: "conference-id" }) },
-    registration: { create },
+    registration: { create, findFirst },
     auditLog: { create: vi.fn().mockResolvedValue({}) }
   };
-  return { pricing, create, transaction: vi.fn((fn: any) => fn(tx)) };
+  return { pricing, create, findFirst, transaction: vi.fn((fn: any) => fn(tx)) };
 });
 vi.mock("@/lib/prisma/client", () => ({
   prisma: { systemSetting: { findFirst: pricing }, $transaction: transaction }
@@ -18,6 +19,8 @@ describe("registration server pricing", () => {
   beforeEach(() => {
     pricing.mockReset();
     create.mockReset();
+    findFirst.mockReset();
+    findFirst.mockResolvedValue(null);
     create.mockImplementation(async ({ data }) => ({ id: "registration-id", ...data }));
   });
   const input = (extra: Record<string, unknown> = {}) =>
@@ -68,5 +71,13 @@ describe("registration server pricing", () => {
     expect(r.totalAmountCents).toBe(19900);
   });
   it('stores a consistent full name from the individual name fields',async()=>{pricing.mockResolvedValue(null);const r=await createRegistration(input({fullName:'Forged Displayname'}));expect(r.fullName).toBe('QA Participant')});
+  it("rejects duplicate registrations using the same email address", async () => {
+    pricing.mockResolvedValue(null);
+    findFirst.mockResolvedValueOnce({ id: "existing-reg-id" });
+    await expect(
+      createRegistration(input({ email: "QA@Example.test" }))
+    ).rejects.toThrow("This email address is already registered for this conference.");
+    expect(create).not.toHaveBeenCalled();
+  });
 
 });
