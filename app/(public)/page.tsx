@@ -47,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function HomePage() {
   const { mappedSpeakers, mappedTracks, customContent, conferenceInfo, themeTokens, committeeMembers } = await memoize(
     "home_page_data_live",
-    60000,
+    5000,
     async () => {
       let savedSettings: {
         sections?: Array<{ id: string; name?: string; visible?: boolean; fields?: Record<string, string | undefined> }>;
@@ -65,7 +65,7 @@ export default async function HomePage() {
       } catch {}
 
       try {
-        const [speakers, tracks, homeSetting, conf, activeTheme] = await Promise.all([
+        const [speakers, tracks, conf, activeTheme] = await Promise.all([
           prisma.speaker.findMany({
             where: { deletedAt: null, conference: publicConferenceWhere() },
             include: { organization: true, imageAsset: true },
@@ -75,12 +75,9 @@ export default async function HomePage() {
             where: { deletedAt: null, conference: publicConferenceWhere() },
             orderBy: { name: "asc" }
           }),
-          prisma.systemSetting.findFirst({
-            where: { key: "page_content_home" }
-          }),
           prisma.conference.findFirst({
             where: publicConferenceWhere(),
-            include: { venue: true }
+            include: { venue: true, settings: { where: { key: "page_content_home" } } }
           }),
           prisma.themeSetting.findFirst({
             where: { isActive: true }
@@ -139,15 +136,16 @@ export default async function HomePage() {
 
         const mappedTracks = settingsTracks || dbMappedTracks;
 
-        const customContent =
-          savedSettings?.sections && savedSettings.sections.length > 0
-            ? savedSettings.sections
-            : (homeSetting?.value as unknown as Array<{
+        const homeSetting = conf?.settings.find((setting) => setting.key === "page_content_home");
+        const databaseSections = homeSetting?.value as unknown as Array<{
                 id: string;
                 name: string;
                 visible?: boolean;
                 fields: Record<string, string>;
-              }>);
+              }> | undefined;
+        const customContent = Array.isArray(databaseSections)
+          ? databaseSections
+          : savedSettings?.sections;
 
         const conferenceInfo: ConferenceInfo = {
           name: conf?.name || "ICGIT 2026",
