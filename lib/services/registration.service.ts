@@ -6,6 +6,7 @@ import { guestCapability, hashCapability } from "@/lib/security/checkout";
 export async function submitRegistration(input: RegistrationInput, userId?: string) {
   const capability = await guestCapability(true);
   const registration = await createRegistration(input, userId, hashCapability(capability));
+  if ("resumed" in registration && registration.resumed) return registration;
   const displayName = (input.fullName || `${input.first || ""} ${input.last || ""}`).trim() || "Participant";
   try {
     await emailService.sendRegistrationConfirmation(input.email.trim().toLowerCase(), displayName, {

@@ -122,7 +122,9 @@ export async function submitHansciRegistrationAction(
 
     return {
       ok: true,
-      message: "Registration saved successfully.",
+      message: "resumed" in reg && reg.resumed
+        ? "Your existing registration is ready to continue. No new registration was created."
+        : "Registration saved successfully.",
       referenceNumber: reg.referenceNumber || reg.id,
       isQuoteRequired: reg.isQuoteRequired,
       totalAmountCents: reg.totalAmountCents,

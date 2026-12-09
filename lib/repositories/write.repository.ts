@@ -139,11 +139,47 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
             deletedAt: null,
             status: { not: "CANCELLED" }
           },
-          select: { id: true }
         });
         if (existingRegistration) {
+          const sameSubmission =
+            existingRegistration.fullName === fullName &&
+            existingRegistration.firstName === firstName &&
+            existingRegistration.lastName === lastName &&
+            existingRegistration.phone === (input.phone || null) &&
+            existingRegistration.organization === organization &&
+            existingRegistration.countryId === (input.countryId || null) &&
+            existingRegistration.countryName === countryName &&
+            existingRegistration.registrationPackageId === (packageId || null) &&
+            existingRegistration.category === input.category &&
+            existingRegistration.currency === currency &&
+            existingRegistration.participationRole === (input.role || null) &&
+            existingRegistration.abstractReference === (input.abstract || null) &&
+            existingRegistration.partnerPackage === (input.package || null) &&
+            existingRegistration.representativesCount === (input.representatives ? Number(input.representatives) : null) &&
+            existingRegistration.partnerInterests === (input.interests || null) &&
+            existingRegistration.hasStay === hasStay &&
+            existingRegistration.checkInDate?.getTime() === checkInDate?.getTime() &&
+            existingRegistration.checkOutDate?.getTime() === checkOutDate?.getTime() &&
+            existingRegistration.roomType === (hasStay ? input.room : null) &&
+            existingRegistration.roomCount === (hasStay ? Number(input.rooms) : 1) &&
+            existingRegistration.guestsPerRoom === (hasStay ? String(input.guests) : null) &&
+            existingRegistration.bedPreference === (hasStay ? input.beds : null) &&
+            existingRegistration.accommodationNotes === (hasStay ? input.staynotes || null : null) &&
+            existingRegistration.needsInvoice === Boolean(input.invoice) &&
+            existingRegistration.billingOrg === (input.billingOrg || null) &&
+            existingRegistration.billingAddress === (input.address || null) &&
+            existingRegistration.taxId === (input.taxid || null) &&
+            existingRegistration.poNumber === (input.po || null);
+          if (
+            guestCheckoutHash &&
+            existingRegistration.guestCheckoutHash === guestCheckoutHash &&
+            existingRegistration.status === "PENDING" &&
+            sameSubmission
+          ) {
+            return { ...existingRegistration, resumed: true as const };
+          }
           throw new ValidationError(
-            "This email address is already registered for this conference."
+            "This email address already has a registration. Use the original checkout in the same browser, or contact conference support to change its details."
           );
         }
       }

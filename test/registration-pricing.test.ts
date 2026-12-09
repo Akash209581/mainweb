@@ -76,7 +76,25 @@ describe("registration server pricing", () => {
     findFirst.mockResolvedValueOnce({ id: "existing-reg-id" });
     await expect(
       createRegistration(input({ email: "QA@Example.test" }))
-    ).rejects.toThrow("This email address is already registered for this conference.");
+    ).rejects.toThrow("This email address already has a registration.");
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("resumes an identical pending registration only for its guest capability", async () => {
+    pricing.mockResolvedValue(null);
+    const original = await createRegistration(input(), undefined, "owner-hash");
+    create.mockClear();
+    findFirst.mockResolvedValue(original);
+    const resumed = await createRegistration(input(), undefined, "owner-hash");
+    expect(resumed).toMatchObject({ id: original.id, resumed: true });
+    expect(create).not.toHaveBeenCalled();
+
+    await expect(createRegistration(input(), undefined, "other-hash")).rejects.toThrow(
+      "This email address already has a registration."
+    );
+    await expect(createRegistration(input({ category: "industry" }), undefined, "owner-hash")).rejects.toThrow(
+      "This email address already has a registration."
+    );
     expect(create).not.toHaveBeenCalled();
   });
 
