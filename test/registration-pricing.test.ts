@@ -50,7 +50,8 @@ describe("registration server pricing", () => {
     );
     expect(r.registrationFeeCents).toBe(32123);
     expect(r.accommodationFeeCents).toBe(35000);
-    expect(r.totalAmountCents).toBe(67123);
+    // One fixed fee covers the combined registration and four room-nights.
+    expect(r.totalAmountCents).toBe(70843);
     expect(r.phone).toBe("+911234567890");
     expect(r.status).toBe("PENDING");
   });
@@ -62,13 +63,13 @@ describe("registration server pricing", () => {
       input({ stay: true, checkin: "2026-12-08", checkout: "2026-12-10" })
     );
     expect(r.accommodationFeeCents).toBe(0);
-    expect(r.totalAmountCents).toBe(10000);
+    expect(r.totalAmountCents).toBe(10592);
   });
   it("retains existing default rates when no saved price exists", async () => {
     pricing.mockResolvedValue(null);
     const r = await createRegistration(input());
     expect(r.registrationFeeCents).toBe(19900);
-    expect(r.totalAmountCents).toBe(19900);
+    expect(r.totalAmountCents).toBe(21034);
   });
   it('stores a consistent full name from the individual name fields',async()=>{pricing.mockResolvedValue(null);const r=await createRegistration(input({fullName:'Forged Displayname'}));expect(r.fullName).toBe('QA Participant')});
   it("rejects duplicate registrations using the same email address", async () => {

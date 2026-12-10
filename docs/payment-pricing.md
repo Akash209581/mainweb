@@ -1,0 +1,9 @@
+# Published checkout pricing
+
+Admin registration and room rates are target amounts before the payment-cost allowance. For a new paid registration, the server adds the registration rate and rounded room-night unit rates in integer minor units, then calculates one published checkout total. It applies the fixed cost once to that combined payment.
+
+The owner-specified allowance is 4.4% of the final charge, plus a fixed amount (USD 0.30, EUR 0.35, GBP 0.20), with a further 18% of those processing costs. The resulting price is `ceil((targetCents * 100 + fixedCents * 118) * 1000 / 94808)` in cents. Integer arithmetic rounds up only once at the final total. A target of 100.00 becomes USD 105.85, EUR 105.92 or GBP 105.73.
+
+The public registration page displays this published price for a registration alone and recomputes the single combined final price when accommodation is added. Room-night figures remain base rates; the summary labels them as such. A failed saved-pricing fetch prevents continuing from the page. Checkout independently displays the saved server total before the buyer selects PayPal. The PayPal order uses that exact saved total; browser preview fields never determine the charge. Quote-only requests remain zero priced. Existing registrations and PayPal orders retain their originally saved amounts; no migration or backfill is required.
+
+This allowance is built into the generally published price, not added when PayPal is selected. If another provider is enabled later, it will use the same saved price until a separately reviewed pricing policy changes. The 18% component estimates tax on payment processing costs; it is **not** a calculation of GST on conference admission or accommodation, and the existing invoice record is not a compliant tax invoice. Actual PayPal deductions, currency conversion and tax treatment can differ. Finance must verify merchant-specific fees, invoice wording and conference tax obligations before deployment.

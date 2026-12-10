@@ -7,6 +7,7 @@ import type { FileVisibility, Registration } from "@prisma/client";
 import { prisma } from "@/lib/prisma/client";
 import { NotFoundError,ValidationError } from "@/lib/errors/app-error";
 import { randomBytes } from "crypto";
+import { checkoutPriceCents, type CheckoutCurrency } from "@/lib/payments/checkout-price";
 
 export async function createContactMessage(
   input: ContactInput,
@@ -101,9 +102,12 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
     accommodationFeeCents = nights * (input.rooms || 1) * Math.round(roomRate * 100);
   }
 
-  const totalAmountCents = isQuoteRequired
+  const targetAmountCents = isQuoteRequired
     ? 0
     : registrationFeeCents + accommodationFeeCents;
+  if (!Number.isSafeInteger(targetAmountCents) || targetAmountCents > 2147483647)
+    throw new ValidationError("The requested total is too large. Contact the secretariat for a quote.");
+  const totalAmountCents = checkoutPriceCents(targetAmountCents, currency as CheckoutCurrency);
   if(!Number.isSafeInteger(totalAmountCents)||totalAmountCents>2147483647)throw new ValidationError("The requested total is too large. Contact the secretariat for a quote.");
   const randomDigits = randomBytes(12).toString("hex").toUpperCase();
   const referenceNumber = `HNS-${new Date().getFullYear()}-${randomDigits}`;
@@ -246,7 +250,7 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
           action: "registration.created",
           entity: "Registration",
           entityId: registration.id,
-          metadata: { referenceNumber, category: input.category, totalAmountCents, termsAccepted: input.terms }
+          metadata: { referenceNumber, category: input.category, targetAmountCents, totalAmountCents, termsAccepted: input.terms }
         }
       });
 
