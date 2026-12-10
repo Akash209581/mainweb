@@ -26,13 +26,18 @@ script = replaceOnce(
 );
 script = replaceOnce(
   script,
-  "money(el.dataset.price==='room'?roomRates.single[currency]:rates[el.dataset.price].prices[currency])",
-  "money(el.dataset.price==='room'?roomRates.single[currency]:publishedCents(Math.round(rates[el.dataset.price].prices[currency]*100))/100)"
+  "rows.forEach(([a,b])=>{let row=",
+  "if(!rates[selected].quote&&!(selected==='accommodation'&&!nights())){const base=targetCentsForSelection(),final=publishedCents(base),allowance=final-base,tax=Math.round(allowance*18/118),processing=allowance-tax,fixed={EUR:35,USD:30,GBP:20}[currency];rows.push(['Base subtotal',money(base/100)],['Processing & rounding (4.4% + '+money(fixed/100)+')',money(processing/100)],['Tax allowance on processing (18%)',money(tax/100)])}rows.forEach(([a,b])=>{let row="
 );
 script = replaceOnce(
   script,
   "window.siteSettings?.registration.note||(rates[selected].quote?'Package quote required. Any accommodation subtotal is separate; no combined total is confirmed.':'Illustrative subtotal only. Taxes are not configured. Accommodation is subject to confirmation.')",
-  "rates[selected].quote?'Package quote required. Any accommodation subtotal is separate; no combined total is confirmed.':'Final checkout price includes payment processing costs. Accommodation is subject to confirmation.'"
+  "rates[selected].quote?'Package quote required. Any accommodation subtotal is separate; no combined total is confirmed.':'These estimated costs are included in the total. The 18% applies to processing costs, not conference admission. Accommodation is subject to confirmation.'"
+);
+script = replaceOnce(
+  script,
+  "el.append(price,note);",
+  "const totalLabel=document.createElement('div');totalLabel.className='eyebrow';totalLabel.textContent=rates[selected].quote?'Quote required':'Final checkout total';el.append(totalLabel,price,note);"
 );
 script = script.replaceAll("['Registration',money(", "['Registration base',money(");
 script = script.replaceAll("['Accommodation',nights()?money(", "['Accommodation base',nights()?money(");
@@ -58,12 +63,12 @@ markup = replaceOnce(
 markup = replaceOnce(
   markup,
   "Sample prices in each currency · not live exchange rates",
-  "Published category prices include payment costs · currencies are not live conversions"
+  "Base category rates · final charge breakdown shown after selection"
 );
-markup = replaceOnce(markup, "Sample early-bird rates", "Published registration prices");
+markup = replaceOnce(markup, "Sample early-bird rates", "Base registration rates");
 markup = markup.replaceAll(
   "Illustrative rate · tax not configured",
-  "Final price for registration alone · accommodation changes the total"
+  "Base registration rate · full charge breakdown after selection"
 );
 markup = replaceOnce(
   markup,

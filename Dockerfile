@@ -1,6 +1,6 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json* ./
+COPY package.json package-lock.json ./
 RUN npm ci
 
 # Explicit maintenance image; never applies database changes at web startup.
@@ -14,18 +14,16 @@ CMD ["--check"]
 # Payment reconciliation and email delivery run separately from the web server.
 FROM deps AS paypal-worker
 ENV NODE_ENV=production
-COPY prisma ./prisma
+COPY prisma/schema.prisma ./prisma/schema.prisma
 COPY lib ./lib
 COPY scripts/paypal-worker.ts ./scripts/paypal-worker.ts
 COPY tsconfig.json ./tsconfig.json
 RUN npx prisma generate
 USER node
-CMD ["npm", "run", "paypal:worker"]
+CMD ["node", "--import", "tsx", "scripts/paypal-worker.ts"]
 
-FROM node:22-alpine AS builder
-WORKDIR /app
+FROM deps AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
-COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
 RUN npm run build
