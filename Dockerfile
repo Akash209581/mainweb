@@ -11,6 +11,17 @@ RUN npx prisma generate
 ENTRYPOINT ["node", "scripts/database-preflight.cjs"]
 CMD ["--check"]
 
+# Payment reconciliation and email delivery run separately from the web server.
+FROM deps AS paypal-worker
+ENV NODE_ENV=production
+COPY prisma ./prisma
+COPY lib ./lib
+COPY scripts/paypal-worker.ts ./scripts/paypal-worker.ts
+COPY tsconfig.json ./tsconfig.json
+RUN npx prisma generate
+USER node
+CMD ["npm", "run", "paypal:worker"]
+
 FROM node:22-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1

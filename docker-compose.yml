@@ -20,6 +20,18 @@ services:
       - ${BACKUPS_PATH:-./backups}:/app/backups
       - ${BACKUPS_PATH:-./backups}:/data/backups
 
+  paypal-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: paypal-worker
+    restart: unless-stopped
+    stop_grace_period: 10m
+    env_file:
+      - .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
   db-migrate:
     profiles: ["tools"]
     build:
