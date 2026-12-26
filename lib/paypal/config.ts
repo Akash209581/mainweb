@@ -56,3 +56,9 @@ export class PaymentError extends Error {
     super(message);
   }
 }
+/** PayPal authoritatively reports that a stored order no longer exists. */
+export class PaypalOrderGoneError extends PaymentError {
+  constructor() {
+    super("PayPal could not complete this request. Check payment status before retrying.", 503);
+  }
+}

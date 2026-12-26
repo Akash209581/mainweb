@@ -1,5 +1,11 @@
 "use client";
-import { useLayoutEffect, type ReactNode } from "react";
+import { useLayoutEffect, type MouseEvent, type ReactNode } from "react";
+/** The shared portal links to /api/...; downloads need the site's base path. */
+function addBasePath(event: MouseEvent) {
+  const anchor = (event.target as Element).closest?.('a[href^="/api/"]');
+  if (anchor) anchor.setAttribute("href", "/ICGIT" + anchor.getAttribute("href"));
+}
+
 export function AdminPortal({ csrf, children }: { csrf: string; children: ReactNode }) {
   useLayoutEffect(() => {
     const original = window.fetch;
@@ -37,7 +43,7 @@ export function AdminPortal({ csrf, children }: { csrf: string; children: ReactN
     };
   }, [csrf]);
   return (
-    <div className="root-admin">
+    <div className="root-admin" onClickCapture={addBasePath} onAuxClickCapture={addBasePath}>
       <style>{'.root-admin a[href="/api/auth/logout"] { display:none }'}</style>
       <button
         className="fixed right-4 top-3 z-50 rounded bg-white px-3 py-2 text-black"

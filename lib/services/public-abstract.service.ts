@@ -4,6 +4,18 @@ import { publicAbstractSchema } from "@/lib/validation/public-inputs";
 import { ValidationError, NotFoundError } from "@/lib/errors/app-error";
 import { randomUUID } from "crypto";
 import path from "path";
+import { readFile } from "fs/promises";
+
+/** Match the tracks offered by /api/settings: database, then saved file, then defaults. */
+async function savedFileTracks(): Promise<unknown> {
+  try {
+    const file = path.join(process.cwd(), "storage", "settings.json");
+    return JSON.parse(await readFile(file, "utf8")).tracks;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function savePublicAbstract(payload: unknown, file: File | undefined) {
   const data = publicAbstractSchema.parse(payload);
   if (!(file instanceof File) || !file.size)
@@ -25,7 +37,8 @@ export async function savePublicAbstract(payload: unknown, file: File | undefine
     throw new ValidationError("The abstract upload limit is not configured correctly.");
   if (file.size > maxMB * 1024 * 1024)
     throw new ValidationError(`Maximum abstract document size is ${maxMB} MB.`);
-  const tracks = settings.find((s) => s.key === "scientific_tracks")?.value;
+  const tracks: unknown =
+    settings.find((s) => s.key === "scientific_tracks")?.value ?? (await savedFileTracks());
   if (
     !["Other", "Other / interdisciplinary"].includes(data.track) &&
     !(Array.isArray(tracks)

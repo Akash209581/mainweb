@@ -69,6 +69,24 @@ describe("server-only PayPal transport", () => {
       "server-secret"
     );
   });
+  it("reports a missing order only on PayPal's own not-found response", async () => {
+    let body: unknown = { name: "RESOURCE_NOT_FOUND" };
+    fetchMock.mockImplementation(async (url: string) =>
+      url.endsWith("/token")
+        ? Response.json({ access_token: "token", expires_in: 3600 })
+        : Response.json(body, { status: 404 })
+    );
+    const { paypalRequest } = await import("../lib/paypal/provider");
+    const { PaypalOrderGoneError } = await import("../lib/paypal/config");
+    const read = () => paypalRequest("/v2/checkout/orders/ORDER12345678").catch((e) => e);
+    expect(await read()).toBeInstanceOf(PaypalOrderGoneError);
+    body = { message: "proxy" };
+    expect(await read()).not.toBeInstanceOf(PaypalOrderGoneError);
+    body = { name: "RESOURCE_NOT_FOUND" };
+    expect(
+      await paypalRequest("/v2/payments/captures/CAPTURE12345").catch((e) => e)
+    ).not.toBeInstanceOf(PaypalOrderGoneError);
+  });
   it("turns network timeouts into safe retry/reconciliation errors", async () => {
     fetchMock.mockRejectedValue(
       new DOMException("sensitive network detail", "TimeoutError")

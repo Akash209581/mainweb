@@ -26,7 +26,7 @@ The existing server category/room pricing tables remain the source, with confere
 
 The registration stores the priced total before checkout. Payment creation snapshots that saved registration price, category and currency before any PayPal request. PostgreSQL protects the payment's snapshot, money, registration, merchant, environment, request keys and already assigned provider identifiers against mutation.
 
-One lifetime PAYPAL payment is permitted per registration, including failed/cancelled/expired orders. This conservative policy prevents order substitution and accidental duplicate payment. There is no automatic replacement policy. An abandoned checkout can resume its existing order if PayPal still permits it; otherwise finance/support must reconcile before any separately approved replacement workflow.
+One active PAYPAL payment is permitted per registration. An abandoned checkout resumes its existing order while PayPal still has it. As approved by the owner on 26 December 2026, an expired order is replaced automatically, but only when PayPal itself reports the order as not found, the payment is at least three hours old, and no capture was ever attempted. The old payment is kept as CANCELLED with `deletedAt` set and audited as `payment.order_expired`. Declined payments, attempted captures and uncertain order creation still require support. This needs migration `20261226000100_replace_expired_paypal_order`; apply it before deploying the code.
 
 State rules:
 
@@ -72,7 +72,7 @@ References: https://developer.paypal.com/api/rest/reference/idempotency/ ; https
 | Amount/currency manipulation | Server price snapshot, integer money, strict request schemas, provider comparison, immutable DB fields |
 | ID enumeration/IDOR/unauthorized capture | UUID lookup plus guest-cookie hash ownership on every checkout operation |
 | Order substitution/wrong merchant | Stored unique order/capture IDs; verify internal references, payee and order/capture membership |
-| Duplicate/replayed/concurrent operations | Unique lifetime payment index, persisted provider idempotency, leases, version checks |
+| Duplicate/replayed/concurrent operations | Unique active payment index, persisted provider idempotency, leases, version checks |
 | Forged/duplicate/out-of-order webhook | Official verification, independent reconciliation, transactional unique event ID, terminal-state guards |
 | Provider/database uncertainty | Fail closed, bounded requests, same-key retry policy, reconciliation worker |
 | CSRF/admin privilege escalation | Remove automatic session issuance/fallback secret, credential verification, restricted cookies, Origin and CSRF guards on new payment/login and admin settings/upload/record mutations |

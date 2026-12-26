@@ -116,7 +116,11 @@ async function main(args = process.argv.slice(2)) {
     if (args[0] === "--apply" && result.pending.length) {
       if (result.postgresVersion < 120000)
         throw Error("The checkout migration requires PostgreSQL 12 or newer.");
-      if (result.legacyPaypalRows)
+      // Only the original checkout migration predates PayPal records; later ones expect them.
+      if (
+        result.legacyPaypalRows &&
+        result.pending.includes("20261107000100_paypal_checkout")
+      )
         throw Error(
           "Existing PayPal records require finance/migration review before deployment."
         );

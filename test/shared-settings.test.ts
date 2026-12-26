@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { findFirst } = vi.hoisted(() => ({ findFirst: vi.fn() }));
+const { findFirst, admin } = vi.hoisted(() => ({ findFirst: vi.fn(), admin: vi.fn() }));
+vi.mock("@/lib/security/admin-access", () => ({ hasAdminSession: admin }));
 vi.mock("@/lib/prisma/client", () => ({ prisma: { conference: { findFirst } } }));
 vi.mock("fs", () => ({ default: { existsSync: () => false } }));
 import { GET, PUT } from "../app/api/settings/route";
 describe("shared public settings boundary", () => {
   beforeEach(() => {
     findFirst.mockReset();
+    admin.mockReset().mockResolvedValue(false);
   });
   it("reads canonical database settings and does not expose draft entries", async () => {
     findFirst.mockResolvedValue({
@@ -50,6 +52,17 @@ describe("shared public settings boundary", () => {
     expect(d.settings.tracks).toEqual([{ id: "live", published: true }]);
     expect(d.settings.pageCopy.registration["1"]).toBe("Published heading");
     expect(r.headers.get("Cache-Control")).toBe("no-store");
+  });
+  it("returns drafts to an administrator so saving does not delete them", async () => {
+    admin.mockResolvedValue(true);
+    const tracks = [
+      { id: "live", published: true },
+      { id: "draft", published: false }
+    ];
+    findFirst.mockResolvedValue({
+      settings: [{ key: "scientific_tracks", value: tracks, updatedAt: new Date() }]
+    });
+    expect((await (await GET()).json()).settings.tracks).toEqual(tracks);
   });
   it("rejects publishing through the public endpoint", async () => {
     const r = await PUT();

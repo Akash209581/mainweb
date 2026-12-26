@@ -1,4 +1,4 @@
-import { PaymentError, paypalConfig, type PaypalOperation } from "./config";
+import { PaymentError, PaypalOrderGoneError, paypalConfig, type PaypalOperation } from "./config";
 
 export type JsonObject = Record<string, unknown>;
 let token: { value: string; expires: number; identity: string } | undefined;
@@ -16,6 +16,15 @@ async function request(
       redirect: "error",
       signal: AbortSignal.timeout(12_000)
     });
+    if (
+      response.status === 404 &&
+      init.method === "GET" &&
+      path.startsWith("/v2/checkout/orders/")
+    ) {
+      // A bare 404 (proxy, wrong route) is not evidence; require PayPal's own error name.
+      const failure = (await response.json().catch(() => null)) as JsonObject | null;
+      if (failure?.name === "RESOURCE_NOT_FOUND") throw new PaypalOrderGoneError();
+    }
     if (!response.ok)
       throw new PaymentError(
         "PayPal could not complete this request. Check payment status before retrying.",

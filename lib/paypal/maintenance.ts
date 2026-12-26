@@ -3,7 +3,7 @@ import { logger } from "@/lib/logging/logger";
 import { paymentConfirmationEmail } from "@/lib/payments/confirmation-email";
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma/client";
-import { commitState, reconcile } from "./service";
+import { commitState, reconcile, retireExpiredPayment } from "./service";
 import { paypalConfig } from "./config";
 
 /** Run once a minute from a singleton scheduler. Database leases also protect overlapping workers. */
@@ -177,7 +177,11 @@ export async function maintainPayments() {
       const result = await reconcile(payment);
       await commitState(payment, result.state, result.captureId);
       reconciled++;
-    } catch {
+    } catch (error) {
+      if (await retireExpiredPayment(payment, error).catch(() => false)) {
+        reconciled++;
+        continue;
+      }
       errors++;
       await prisma.payment.updateMany({
         where: { id: payment.id },

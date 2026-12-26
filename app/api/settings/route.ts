@@ -8,6 +8,7 @@ import { invalidateCache } from "@/lib/cache";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import type { Prisma } from "@prisma/client";
+import { hasAdminSession } from "@/lib/security/admin-access";
 import { requireAdminMutation } from "@/lib/security/admin-mutation";
 import { limitRequests, readBody, readJson } from "@/lib/security/checkout";
 import { PaymentError } from "@/lib/paypal/config";
@@ -136,11 +137,6 @@ export async function GET() {
         ...merged.abstract,
         maxFileSizeMb: merged.abstract.maxFileSizeMb ?? merged.abstract.maxFileMB
       };
-      for (const key of ["tracks", "committee"]) {
-        if (Array.isArray(merged[key])) {
-          merged[key] = (merged[key] as PublishedContent[]).filter((item) => item.published !== false);
-        }
-      }
       settings = merged;
       version =
         conference.settings
@@ -150,6 +146,16 @@ export async function GET() {
     }
   } catch {
     // Retain local settings read fallback
+  }
+
+  // The admin editor saves back the whole list it loads, so it must receive drafts too.
+  if (!(await hasAdminSession().catch(() => false))) {
+    settings = { ...settings };
+    for (const key of ["tracks", "committee", "speakers"]) {
+      if (Array.isArray(settings[key])) {
+        settings[key] = (settings[key] as PublishedContent[]).filter((item) => item.published !== false);
+      }
+    }
   }
 
   return NextResponse.json(

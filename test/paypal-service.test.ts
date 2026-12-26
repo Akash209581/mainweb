@@ -29,6 +29,7 @@ import {
   statusPayment,
   webhook
 } from "../lib/paypal/service";
+import { PaymentError, PaypalOrderGoneError } from "../lib/paypal/config";
 import { hashCapability } from "../lib/security/checkout";
 const capability = "a".repeat(64);
 const registrationId = "6c22c670-83ab-4f28-bccf-b4c1c6861dc4";
@@ -299,6 +300,32 @@ describe("PayPal payment lifecycle", () => {
     payment.createdAt = new Date(Date.now() - 6 * 3600_000);
     await expect(createOrder(registrationId, capability)).rejects.toThrow();
     expect(provider).not.toHaveBeenCalled();
+  });
+  it("retires an expired unpaid order so checkout can restart", async () => {
+    payment.createdAt = new Date(Date.now() - 4 * 3600_000);
+    provider.mockRejectedValue(new PaypalOrderGoneError());
+    expect(await statusPayment(registrationId, capability)).toEqual({ status: "PENDING" });
+    expect(payment.status).toBe("CANCELLED");
+    expect(payment.deletedAt).toBeInstanceOf(Date);
+    expect(registration.status).toBe("PENDING");
+  });
+  it.each([
+    ["the lookup failed for another reason", {}, new PaymentError("Unavailable", 503)],
+    ["a capture was attempted", { captureStartedAt: new Date() }, new PaypalOrderGoneError()],
+    ["the payment was paid", { status: "PAID" as const }, new PaypalOrderGoneError()],
+    ["the order is recent", { createdAt: new Date() }, new PaypalOrderGoneError()]
+  ])("never replaces an order when %s", async (_reason, change, error) => {
+    Object.assign(payment, { createdAt: new Date(Date.now() - 4 * 3600_000) }, change);
+    provider.mockRejectedValue(error);
+    await expect(statusPayment(registrationId, capability)).rejects.toThrow();
+    await expect(captureOrder(registrationId, capability)).rejects.toThrow();
+    expect(payment.deletedAt).toBeNull();
+    expect(db.payment.create).not.toHaveBeenCalled();
+  });
+  it("refuses to hide a capture found on a retired payment", async () => {
+    payment.deletedAt = new Date();
+    payment.status = "CANCELLED";
+    await expect(commitState(payment, "PAID", "CAPTURE12345")).rejects.toThrow("manual");
   });
   it("rejects domestic registrations", async () => {
     registration.countryName = "India";

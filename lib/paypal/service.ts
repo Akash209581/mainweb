@@ -2,7 +2,13 @@ import { randomUUID } from "crypto";
 import { Prisma, type Payment, type PaymentStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma/client";
 import { hashCapability } from "@/lib/security/checkout";
-import { PaymentError, paypalConfig, type PaypalOperation } from "./config";
+import { logger } from "@/lib/logging/logger";
+import {
+  PaymentError,
+  PaypalOrderGoneError,
+  paypalConfig,
+  type PaypalOperation
+} from "./config";
 import { paypalRequest, type JsonObject } from "./provider";
 import {
   decimalAmount,
@@ -70,6 +76,48 @@ async function release(payment: Payment, lease: Date) {
     data: { operationUntil: null }
   });
 }
+// PayPal keeps an unapproved order for three hours.
+const ORDER_LIFETIME_MS = 3 * 3600_000;
+/**
+ * Retire a payment whose order PayPal no longer has, so checkout can start again.
+ * Orders are captured only by captureOrder, which records captureStartedAt first.
+ * If a capture may have been attempted, the payment is left for conference support.
+ */
+export async function retireExpiredPayment(payment: Payment, error: unknown) {
+  if (
+    !(error instanceof PaypalOrderGoneError) ||
+    !["PENDING", "APPROVED"].includes(payment.status) ||
+    payment.paypalCaptureId ||
+    payment.captureStartedAt ||
+    payment.paidAt ||
+    payment.deletedAt ||
+    Date.now() - payment.createdAt.getTime() < ORDER_LIFETIME_MS
+  )
+    return false;
+  return prisma.$transaction(async (tx) => {
+    const retired = await tx.payment.updateMany({
+      where: {
+        id: payment.id,
+        version: payment.version,
+        deletedAt: null,
+        captureStartedAt: null,
+        paypalCaptureId: null,
+        OR: [{ operationUntil: null }, { operationUntil: { lt: new Date() } }]
+      },
+      data: { status: "CANCELLED", deletedAt: new Date(), version: { increment: 1 } }
+    });
+    if (retired.count !== 1) return false;
+    await tx.auditLog.create({
+      data: {
+        action: "payment.order_expired",
+        entity: "Payment",
+        entityId: payment.id,
+        metadata: { from: payment.status, orderId: payment.paypalOrderId }
+      }
+    });
+    return true;
+  });
+}
 export async function createOrder(registrationId: string, capability: string) {
   const c = paypalConfig("create");
   const r = await ownedRegistration(registrationId, capability);
@@ -85,7 +133,20 @@ export async function createOrder(registrationId: string, capability: string) {
       "PayPal checkout is available only for eligible international customers.",
       403
     );
-  let payment = await prisma.payment.findFirst({ where: { registrationId, provider } });
+  let payment = await prisma.payment.findFirst({
+    where: { registrationId, provider, deletedAt: null }
+  });
+  if (
+    payment?.paypalOrderId &&
+    Date.now() - payment.createdAt.getTime() >= ORDER_LIFETIME_MS
+  ) {
+    try {
+      await reconcile(payment, "create");
+    } catch (error) {
+      if (!(await retireExpiredPayment(payment, error))) throw error;
+      payment = null;
+    }
+  }
   if (!payment) {
     try {
       payment = await prisma.payment.create({
@@ -114,7 +175,9 @@ export async function createOrder(registrationId: string, capability: string) {
         error.code !== "P2002"
       )
         throw error;
-      payment = await prisma.payment.findFirst({ where: { registrationId, provider } });
+      payment = await prisma.payment.findFirst({
+        where: { registrationId, provider, deletedAt: null }
+      });
       if (!payment) throw new PaymentError("Retry checkout shortly.", 503);
     }
   }
@@ -215,6 +278,13 @@ export async function commitState(
     if (event && (await tx.paymentWebhook.findUnique({ where: { id: event.id } })))
       return;
     const current = await tx.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    if (current.deletedAt && captureId) {
+      // Must never happen: a retired order had no capture attempt. Do not hide money received.
+      logger.error("Capture found for a retired PayPal payment; manual review required", {
+        metadata: { paymentId: current.id }
+      });
+      throw new PaymentError("Registration requires manual reconciliation.", 503);
+    }
     if (current.version !== payment.version)
       throw new PaymentError("Payment changed. Reconcile again.", 503);
     if (current.paypalCaptureId && captureId && current.paypalCaptureId !== captureId)
@@ -363,8 +433,14 @@ export async function statusPayment(registrationId: string, capability: string) 
   });
   if (!payment) return { status: "PENDING" };
   if (payment.paypalOrderId && paypalConfig().PAYPAL_RECONCILIATION_ENABLED === "true") {
-    const result = await reconcile(payment);
-    await commitState(payment, result.state, result.captureId);
+    try {
+      const result = await reconcile(payment);
+      await commitState(payment, result.state, result.captureId);
+    } catch (error) {
+      if (!(await retireExpiredPayment(payment, error))) throw error;
+      // No active payment remains, so the customer can start a new checkout.
+      return { status: "PENDING" };
+    }
   }
   return paymentView(
     await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })

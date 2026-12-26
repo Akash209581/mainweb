@@ -14,6 +14,8 @@ vi.mock("@/lib/prisma/client", () => ({
       fn({ publicAbstractSubmission: { create }, auditLog: { create: audit } })
   }
 }));
+const { savedSettings } = vi.hoisted(() => ({ savedSettings: vi.fn() }));
+vi.mock("fs/promises", () => ({ default: { readFile: savedSettings }, readFile: savedSettings }));
 import { savePublicAbstract } from "../lib/services/public-abstract.service";
 const payload = {
   first: "Ana",
@@ -35,6 +37,7 @@ describe("public abstract persistence", () => {
     vi.stubGlobal("File", NodeFile);
     conference.mockReset();
     settings.mockReset();
+    savedSettings.mockReset().mockRejectedValue(new Error("missing"));
     create.mockReset();
     audit.mockReset();
     conference.mockResolvedValue({ id: "conference" });
@@ -76,6 +79,16 @@ describe("public abstract persistence", () => {
       savePublicAbstract(payload, file("x".repeat(1024 * 1024 + 1)))
     ).rejects.toThrow(/Maximum/);
     expect(create).not.toHaveBeenCalled();
+  });
+  it("accepts tracks published in the saved settings file", async () => {
+    savedSettings.mockResolvedValue(
+      JSON.stringify({ tracks: [{ name: "Robotics" }, { name: "Hidden", published: false }] })
+    );
+    await savePublicAbstract({ ...payload, track: "Robotics" }, file());
+    expect(create).toHaveBeenCalledOnce();
+    await expect(
+      savePublicAbstract({ ...payload, track: "Hidden" }, file())
+    ).rejects.toThrow(/published/);
   });
   it("rejects unpublished tracks", async () => {
     settings.mockResolvedValue([
