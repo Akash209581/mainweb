@@ -2,11 +2,12 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Send, CheckCircle, AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { useState, type BaseSyntheticEvent } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {contactSchema} from "@/lib/validation/schemas";
 import { Button } from "@/components/buttons/button";
+import { VerificationChallenge } from "@/components/forms/verification-challenge";
 import { submitContactAction } from "@/actions/contact.actions";
 
 const inquirySchema = contactSchema;
@@ -15,6 +16,7 @@ type InquiryFormValues = z.infer<typeof inquirySchema>;
 
 export function PublicInquiryForm() {
   const [submitted, setSubmitted] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -29,12 +31,15 @@ export function PublicInquiryForm() {
     }
   });
 
-  const onSubmit = async (data: InquiryFormValues) => {
+  const onSubmit = async (data: InquiryFormValues, event?: BaseSyntheticEvent) => {
     setServerError(null);
     setSubmitted(false);
 
     try {
       const formData = new FormData();
+      const answers = new FormData(event?.target as HTMLFormElement);
+      formData.append("captchaToken", String(answers.get("captchaToken") ?? ""));
+      formData.append("captchaAnswer", String(answers.get("captchaAnswer") ?? ""));
       formData.append("name", data.name);
       formData.append("email", data.email);
       formData.append("category", data.category);
@@ -50,6 +55,8 @@ export function PublicInquiryForm() {
     } catch (err: unknown) {
       const errMsg = err instanceof Error ? err.message : "An unexpected error occurred. Please try again later.";
       setServerError(errMsg);
+    } finally {
+      setAttempt((value) => value + 1);
     }
   };
 
@@ -129,6 +136,12 @@ export function PublicInquiryForm() {
         />
         {errors.message ? <p className="text-xs text-danger font-medium">{errors.message.message}</p> : null}
       </div>
+
+      <VerificationChallenge
+        key={attempt}
+        labelClassName="grid gap-2 text-xs font-semibold text-foreground uppercase tracking-wider"
+        inputClassName="focus-ring rounded-lg border border-border/45 bg-surface/75 px-4 py-2.5 text-sm text-foreground"
+      />
 
       <Button type="submit" isLoading={isSubmitting} className="hover-lift justify-center mt-2">
         <Send className="size-4 mr-2" aria-hidden="true" />

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/buttons/button";
 import { CountdownCard } from "@/components/countdown/countdown-card";
+import { VerificationChallenge } from "@/components/forms/verification-challenge";
 import { submitContactAction } from "@/actions/contact.actions";
 
 /* ------------------------------------------------------------------ */
@@ -234,6 +235,7 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
     return () => window.removeEventListener("hashchange", scrollToTarget);
   }, []);
 
+  const [contactAttempt, setContactAttempt] = useState(0);
   function handleContactSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setFeedback(null);
@@ -247,6 +249,7 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
         setFeedback({ ok: true, msg: "Thank you for contacting us! We will respond shortly." });
         formElement.reset();
       }
+      setContactAttempt((value) => value + 1);
     });
   }
 
@@ -1005,6 +1008,12 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
                   className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition resize-none"
                 />
               </div>
+
+              <VerificationChallenge
+                key={contactAttempt}
+                labelClassName="block text-slate-700 font-semibold uppercase tracking-wider text-[10px]"
+                inputClassName="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 transition"
+              />
 
               <div className="flex justify-end pt-1">
                 <Button

@@ -74,6 +74,14 @@ describe("credential-verified administrator sessions", () => {
     expect(response.status).toBe(401);
     expect(response.headers.get("set-cookie")).toBeNull();
   });
+  it("limits each address before the shared limit, so one visitor cannot lock out others", async () => {
+    bucket.mockResolvedValue({ count: 6 });
+    expect((await POST(request())).status).toBe(429);
+    expect(bucket).toHaveBeenCalledOnce();
+    bucket.mockReset();
+    bucket.mockResolvedValueOnce({ count: 1 }).mockResolvedValueOnce({ count: 100 });
+    expect((await POST(request())).status).toBe(200);
+  });
   it("does not issue sessions when login CSRF is missing", async () => {
     expect((await POST(request(password, ""))).status).toBe(403);
     expect(bucket).not.toHaveBeenCalled();

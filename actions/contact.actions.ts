@@ -23,6 +23,7 @@ export async function submitContactAction(
   _previousState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  let releaseVerification: (() => void) | undefined;
   try {
     const requestHeaders = await headers();
     const ipAddress = getClientIp(requestHeaders);
@@ -39,6 +40,10 @@ export async function submitContactAction(
       return { ok: false, message: formatZodError(parsed.error) };
     }
 
+    releaseVerification = verifySubmissionChallenge(
+      formData.get("captchaToken"),
+      formData.get("captchaAnswer")
+    );
     await submitContactMessage(parsed.data, {
       ipAddress,
       userAgent: requestHeaders.get("user-agent") ?? undefined
@@ -46,6 +51,7 @@ export async function submitContactAction(
 
     return { ok: true, message: "Your inquiry has been submitted." };
   } catch (error) {
+    releaseVerification?.();
     if (error instanceof AppError) {
       return { ok: false, message: error.message };
     }
@@ -126,7 +132,10 @@ export async function submitConferenceQueryAction(payload: {
   subject: string;
   privacy?: boolean;
   message: string;
+  captchaToken?: string;
+  captchaAnswer?: string;
 }): Promise<ActionState> {
+  let releaseVerification: (() => void) | undefined;
   try {
     const requestHeaders = await headers();
     const ipAddress = getClientIp(requestHeaders);
@@ -135,6 +144,10 @@ export async function submitConferenceQueryAction(payload: {
     const parsed = conferenceQuerySchema.safeParse(payload);
     if (!parsed.success)
       return { ok: false, message: formatZodError(parsed.error), status: 400 };
+    releaseVerification = verifySubmissionChallenge(
+      payload.captchaToken,
+      payload.captchaAnswer
+    );
     payload = parsed.data;
     await submitContactMessage(
       {
@@ -151,6 +164,7 @@ export async function submitConferenceQueryAction(payload: {
 
     return { ok: true, message: "Your query has been submitted to the secretariat." };
   } catch (error) {
+    releaseVerification?.();
     if (error instanceof AppError)
       return { ok: false, message: error.message, status: error.statusCode };
     return {

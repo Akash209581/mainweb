@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createSession } from "@/lib/security/admin-session";
 import { csrfToken, limitRequests, readJson, requireCsrf } from "@/lib/security/checkout";
 import { requireAdminMutation } from "@/lib/security/admin-mutation";
+import { getClientIp } from "@/lib/security/rate-limit";
 import { PaymentError } from "@/lib/paypal/config";
 import { prisma } from "@/lib/prisma/client";
 export const runtime = "nodejs";
@@ -30,8 +31,14 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     requireCsrf(request, (await cookies()).get("admin_login_csrf")?.value || "");
-    // Global account bucket cannot be bypassed through spoofed forwarding headers.
-    await limitRequests("administrator-login", 5, 15 * 60_000);
+    // Limit each address first, so one visitor cannot lock the administrator out.
+    // The higher shared limit still bounds guessing spread across many addresses.
+    await limitRequests(
+      "administrator-login:" + getClientIp(request.headers),
+      5,
+      15 * 60_000
+    );
+    await limitRequests("administrator-login", 200, 15 * 60_000);
     const secret = process.env.ADMIN_SESSION_SECRET;
     const email = process.env.ADMIN_EMAIL;
     const stored = process.env.ADMIN_PASSWORD_HASH;

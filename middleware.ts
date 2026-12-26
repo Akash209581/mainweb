@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { applySecurityHeaders } from "@/lib/security/headers";
+import { getClientIp } from "@/lib/security/rate-limit";
 
 const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 const LIMIT = 60; // 60 requests per minute
@@ -18,20 +19,16 @@ export default function middleware(request: NextRequest) {
     // 1. Direct browser access protection
     // Browsers navigating directly will have Accept containing text/html and sec-fetch-dest of document
     if (acceptHeader.includes("text/html") || secFetchDest === "document") {
-      return new NextResponse(
-        JSON.stringify({ error: "Direct browser access to API endpoints is strictly restricted." }),
-        {
-          status: 403,
-          headers: {
-            "Content-Type": "application/json",
-            "X-Content-Type-Options": "nosniff"
-          }
-        }
+      return applySecurityHeaders(
+        NextResponse.json(
+          { error: "Direct browser access to API endpoints is strictly restricted." },
+          { status: 403 }
+        )
       );
     }
 
     // 2. In-memory Rate Limiting
-    const ip = (request as any).ip || request.headers.get("x-forwarded-for") || "127.0.0.1";
+    const ip = getClientIp(request.headers);
     const now = Date.now();
     if (rateLimitMap.size >= 10_000) {
       for (const [key, state] of rateLimitMap) {
@@ -50,15 +47,11 @@ export default function middleware(request: NextRequest) {
     } else {
       record.count += 1;
       if (record.count > LIMIT) {
-        return new NextResponse(
-          JSON.stringify({ error: "Too many requests. Please try again later." }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json",
-              "X-Content-Type-Options": "nosniff"
-            }
-          }
+        return applySecurityHeaders(
+          NextResponse.json(
+            { error: "Too many requests. Please try again later." },
+            { status: 429 }
+          )
         );
       }
     }
@@ -68,5 +61,6 @@ export default function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"]
+  // With a basePath the pattern does not match the homepage, so "/" is listed too.
+  matcher: ["/", "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"]
 };

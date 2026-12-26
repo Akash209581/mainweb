@@ -30,6 +30,7 @@ export async function submitRegistrationAction(
   _previousState: ActionState,
   formData: FormData
 ): Promise<ActionState> {
+  let releaseVerification: (() => void) | undefined;
   try {
     const requestHeaders = await headers();
     const ipAddress = getClientIp(requestHeaders);
@@ -74,6 +75,10 @@ export async function submitRegistrationAction(
       return { ok: false, message: formatZodError(parsed.error), status: 400 };
     }
 
+    releaseVerification = verifySubmissionChallenge(
+      formData.get("captchaToken"),
+      formData.get("captchaAnswer")
+    );
     const reg = await submitRegistration(parsed.data);
 
     return {
@@ -81,6 +86,7 @@ export async function submitRegistrationAction(
       message: `Your registration has been submitted successfully! Reference: ${reg.referenceNumber || reg.id}`
     };
   } catch (error) {
+    releaseVerification?.();
     if (error instanceof AppError) {
       return { ok: false, message: error.message, status: error.statusCode };
     }

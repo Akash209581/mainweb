@@ -29,10 +29,11 @@ export function enforceRateLimit(key: string, limit: number, windowMs: number): 
   current.count += 1;
 }
 
+/**
+ * The app is reachable only through one reverse proxy, which appends the address it
+ * saw to X-Forwarded-For. Earlier entries are supplied by the visitor and can be forged.
+ */
 export function getClientIp(headers: Headers): string {
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() ?? "unknown";
-  }
-  return headers.get("x-real-ip") ?? "unknown";
+  const forwarded = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return forwarded || headers.get("x-real-ip")?.trim() || "unknown";
 }
