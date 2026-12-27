@@ -240,7 +240,7 @@ body {
     --hero-pale: oklch(from rgb(var(--color-primary)) 0.87 0.07 h);
   }
 }
-.hero, .hero-brand { font-family: Archivo, "DM Sans", Arial, sans-serif; }
+.hero, .hero-brand, .about { font-family: Archivo, "DM Sans", Arial, sans-serif; }
 .hero-brand { font-size: 24px; font-weight: 800; font-stretch: 125%; line-height: 1; color: #fff; white-space: nowrap; }
 .hero-header-inner { padding-inline: var(--hero-gutter); }
 .hero-field {
@@ -302,7 +302,7 @@ body {
 .hero-actions .hero-primary:hover { background: #fff; }
 .hero-actions .hero-secondary { border-color: var(--hero-near); background: var(--hero-field); color: #fff; }
 .hero-actions .hero-secondary:hover { border-color: #fff; }
-.hero a:focus-visible { outline: 3px solid var(--hero-pale); outline-offset: 3px; }
+.hero a:focus-visible, .about a:focus-visible { outline: 3px solid var(--hero-pale); outline-offset: 3px; }
 .hero-strip {
   display: flex;
   align-items: center;
@@ -332,6 +332,51 @@ body {
   .hero-actions a { flex: 1 1 auto; min-height: 54px; font-size: 17px; }
   .hero-strip { flex-direction: column; align-items: flex-start; }
   .hero-strip dl { flex-direction: column; }
+}
+
+/* About page. Paragraph sizes need !important because the site-wide rule above has it. */
+.about { position: relative; z-index: 1; background: #fff; color: var(--hero-field); }
+.about h1, .about h2 { font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.02em; text-wrap: balance; }
+.about h1 { max-width: 13em; font-size: clamp(34px, 4.5vw, 64px); }
+.about h2 { font-size: clamp(28px, 3.1vw, 44px); }
+.about section:not(.hero-field) { padding: clamp(56px, 7vw, 104px) var(--hero-gutter); }
+.about-top { min-height: 0; }
+.about-intro { position: relative; padding: 146px var(--hero-gutter) 128px; }
+.about-intro p { max-width: 33em; margin-top: 26px; font-size: 20px !important; line-height: 1.5; color: var(--hero-pale); }
+.about-story { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; }
+.about-story img { width: 100%; height: auto; border-radius: 4px; }
+.about-story p { margin-bottom: 18px; font-size: 18px !important; line-height: 1.6; color: #45406b; }
+.about-story .about-statement { margin-bottom: 28px; font-size: clamp(21px, 1.9vw, 27px) !important; font-weight: 600; line-height: 1.35; color: var(--hero-field); }
+.about-story dl { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid #ddd8ec; }
+.about-story dl div { display: grid; grid-template-columns: 76px minmax(0, 1fr); font-size: 18px; line-height: 1.4; }
+.about-story dt { color: #5d5880; }
+.about-story dd { font-weight: 700; }
+.about-story dd a, .about-more { border-bottom: 2px solid var(--hero-near); }
+.about .about-tracks { background: #f3f0fb; background: color-mix(in srgb, var(--hero-near) 8%, #fff); }
+.about-tracks ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 36px clamp(28px, 4vw, 60px); margin-top: 44px; }
+.about-tracks strong { display: block; font-size: 21px; font-weight: 700; line-height: 1.25; }
+.about-tracks p { margin-top: 8px; font-size: 17px !important; line-height: 1.5; color: #45406b; }
+.about-more { display: inline-block; margin-top: 44px; padding-bottom: 3px; font-size: 18px; font-weight: 700; }
+.about-dates ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); margin-top: 44px; }
+.about-dates li { position: relative; padding: 28px 24px 0 0; border-top: 3px solid var(--hero-near); }
+.about-dates li::before { content: ""; position: absolute; top: -10px; left: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--hero-field); }
+.about-dates strong { font-size: clamp(20px, 1.7vw, 24px); font-weight: 700; }
+.about-dates p { margin-top: 4px; font-size: 17px !important; color: #45406b; }
+.about-join { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 28px 48px; min-height: 0; padding: clamp(48px, 5vw, 76px) var(--hero-gutter); }
+.about-join .hero-actions { margin-top: 0; }
+
+@media (max-width: 1023px) {
+  .about-intro { padding: 120px var(--hero-gutter) 56vw; }
+  .about-top .hero-skyline { width: 110vw; }
+  .about-story { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .about-intro p { font-size: 18px !important; }
+  .about-dates ol { gap: 0; }
+  .about-dates li { padding: 0 0 28px 28px; border-top: 0; border-left: 3px solid var(--hero-near); }
+  .about-dates li:last-child { padding-bottom: 0; }
+  .about-dates li::before { top: 4px; left: -10px; }
+  .about-join .hero-actions { width: 100%; }
 }
 
 input, textarea {

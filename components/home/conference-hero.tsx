@@ -64,7 +64,7 @@ export function ConferenceHero(props: ConferenceHeroProps) {
   } as CSSProperties;
 
   return (
-    <section id="home" className="hero" style={style}>
+    <section id="home" className="hero" style={style} data-dark-top>
       <div className="hero-field">
         <Skyline place={props.venue} />
         <div className="hero-copy">

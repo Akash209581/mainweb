@@ -28,11 +28,24 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const isHome = ["", "/ICGIT"].includes(pathname.replace(/\/$/, ""));
-  // The homepage hero can be hidden in the admin; the see-through header needs it behind.
-  const [hasHero, setHasHero] = useState(true);
-  useEffect(() => setHasHero(document.querySelector(".hero") !== null), [pathname]);
-  const overHero = isHome && hasHero && !scrolled && !open;
+  // Pages that open with a dark band, which the header sits on until the page is scrolled.
+  const opensDark = ["", "/about"].includes(pathname.replace(/^\/ICGIT(?=\/|$)/, "").replace(/\/$/, ""));
+  // The band can be hidden in the admin, or still be loading after a menu click.
+  const [hasDarkTop, setHasDarkTop] = useState(true);
+  useEffect(() => {
+    const check = () => {
+      const found = document.querySelector("[data-dark-top]") !== null;
+      setHasDarkTop(found);
+      return found;
+    };
+    if (!opensDark || check()) return;
+    const observer = new MutationObserver(() => {
+      if (check()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [pathname, opensDark]);
+  const overHero = opensDark && hasDarkTop && !scrolled && !open;
   const [activeHref, setActiveHref] = useState<string>("");
 
   useEffect(() => {
@@ -125,7 +138,7 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
       <div
         className={cn(
           "flex h-20 items-center justify-between gap-2 sm:gap-4",
-          isHome && hasHero
+          opensDark && hasDarkTop
             ? "hero-header-inner"
             : "container max-w-[1440px] px-4 sm:px-6"
         )}
