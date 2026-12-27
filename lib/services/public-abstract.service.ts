@@ -1,4 +1,5 @@
-import defaultTracks from "@/lib/validation/default-public-tracks.json";
+import { publicConferenceWhere } from "@/lib/config/conference";
+import defaultTracks from "@/lib/default-tracks.json";
 import { prisma } from "@/lib/prisma/client";
 import { publicAbstractSchema } from "@/lib/validation/public-inputs";
 import { ValidationError, NotFoundError } from "@/lib/errors/app-error";
@@ -21,7 +22,7 @@ export async function savePublicAbstract(payload: unknown, file: File | undefine
   if (!(file instanceof File) || !file.size)
     throw new ValidationError("Choose an abstract document.");
   const conference = await prisma.conference.findFirst({
-    where: { slug: { equals: data.conferenceSlug, mode: "insensitive" }, deletedAt: null }
+    where: publicConferenceWhere()
   });
   if (!conference) throw new NotFoundError("Conference not found.");
   const settings = await prisma.systemSetting.findMany({
@@ -43,7 +44,7 @@ export async function savePublicAbstract(payload: unknown, file: File | undefine
     !["Other", "Other / interdisciplinary"].includes(data.track) &&
     !(Array.isArray(tracks)
       ? tracks.some((t) => t !== null && typeof t === "object" && !Array.isArray(t) && t.published !== false && t.name === data.track)
-      : defaultTracks.includes(data.track))
+      : defaultTracks.some((t) => t.name === data.track))
   )
     throw new ValidationError("Select a published scientific track.");
   const fileName = file.name

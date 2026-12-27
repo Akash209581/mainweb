@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/common/page-header";
 import { Section } from "@/components/common/section";
-import fs from "fs";
-import path from "path";
+import { readPublicContent } from "@/lib/config/public-content";
 
 export const dynamic = "force-dynamic";
 
@@ -11,17 +10,10 @@ export const metadata: Metadata = {
   description: "Conference terms and delegate conditions for ICGIT 2026."
 };
 
-export default function TermsPage() {
+export default async function TermsPage() {
   let termsText = "All accepted abstracts and registered delegates are subject to conference code of conduct, peer review guidelines, and attendance conditions.";
-  try {
-    const settingsFile = path.join(process.cwd(), "storage", "settings.json");
-    if (fs.existsSync(settingsFile)) {
-      const data = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
-      if (data.policies?.terms) {
-        termsText = data.policies.terms;
-      }
-    }
-  } catch {}
+  const saved = (await readPublicContent()).policies?.terms;
+  if (saved) termsText = saved;
 
   return (
     <>

@@ -117,6 +117,18 @@ function resolveImgSrc(src: string): string {
   return src.startsWith("/") ? `/ICGIT${src}` : `/ICGIT/${src}`;
 }
 
+/** A placeholder profile stays unnamed until the appointment is confirmed in the admin. */
+const isConfirmed = (member: HomeCommitteeMember) => !member.placeholder && !!member.name?.trim();
+
+const initials = (text: string) =>
+  text
+    .replace(/^(Dr|Prof|Eng|Mr|Mrs|Ms)\.?\s+/i, "")
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
 export const DEFAULT_FALLBACK_TRACKS: TrackInfo[] = [
   {
     id: "ai",
@@ -631,50 +643,46 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
     const title = fields.title || "Organizing Committee";
     const description = fields.description || "Shared expertise. A common purpose. Meet the people who help shape the scientific programme, academic collaboration, and conference experience.";
 
-    const defaultPreview = [
+    const defaultPreview: HomeCommitteeMember[] = [
       {
         id: "chair",
         name: "Conference Chair",
         role: "Conference Chair",
         group: "Conference leadership",
-        code: "CL",
         affiliation: "Institution to be confirmed",
         country: "Country to be confirmed",
         expertise: "Conference leadership",
-        photo: null
+        placeholder: true
       },
       {
         id: "cochair",
         name: "Conference Co-Chair",
         role: "Conference Co-Chair",
         group: "Conference leadership",
-        code: "CL",
         affiliation: "Institution to be confirmed",
         country: "Country to be confirmed",
         expertise: "Academic collaboration",
-        photo: null
+        placeholder: true
       },
       {
         id: "scientific-chair",
         name: "Scientific Committee Chair",
         role: "Scientific Committee Chair",
         group: "Scientific committee",
-        code: "SC",
         affiliation: "Institution to be confirmed",
         country: "Country to be confirmed",
         expertise: "Scientific programme",
-        photo: null
+        placeholder: true
       },
       {
         id: "local-chair",
         name: "Local Organizing Chair",
         role: "Local Organizing Chair",
         group: "Local organizing team",
-        code: "LO",
         affiliation: "Host institution to be confirmed",
         country: "Country to be confirmed",
         expertise: "Local coordination",
-        photo: null
+        placeholder: true
       }
     ];
 
@@ -703,18 +711,28 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
               >
                 <div className="flex items-center justify-between text-[10px] text-slate-500 font-semibold border-b border-slate-100 pb-2">
                   <span>{m.group}</span>
-                  <span className="bg-amber-50 text-amber-800 border border-amber-200/60 rounded-full px-2 py-0.5 font-medium">To be confirmed</span>
+                  {!isConfirmed(m) && (
+                    <span className="bg-amber-50 text-amber-800 border border-amber-200/60 rounded-full px-2 py-0.5 font-medium">To be confirmed</span>
+                  )}
                 </div>
 
-                <div className="aspect-[4/3] rounded-xl bg-slate-100 flex flex-col items-center justify-center gap-1.5 text-slate-400 font-heading">
-                  <span className="text-2xl font-bold tracking-widest text-slate-500">{m.code}</span>
-                  <span className="text-[9px] uppercase tracking-wider text-slate-400 font-sans">Photo Pending</span>
+                <div className="aspect-[4/3] rounded-xl bg-slate-100 overflow-hidden flex flex-col items-center justify-center gap-1.5 text-slate-400 font-heading">
+                  {m.photo ? (
+                    <img src={resolveImgSrc(m.photo)} alt={m.name || m.role} className="size-full object-cover object-top" />
+                  ) : (
+                    <>
+                      <span className="text-2xl font-bold tracking-widest text-slate-500">
+                        {initials(isConfirmed(m) ? m.name : m.group || m.role)}
+                      </span>
+                      <span className="text-[9px] uppercase tracking-wider text-slate-400 font-sans">Photo Pending</span>
+                    </>
+                  )}
                 </div>
 
                 <div className="space-y-1.5 flex-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700">{m.role}</span>
                   <h3 className="font-heading text-sm font-bold text-[#1a153a]">
-                    Member name to be announced
+                    {isConfirmed(m) ? m.name : "Member name to be announced"}
                   </h3>
                   <p className="text-[11px] text-slate-600">{m.affiliation}</p>
                   <p className="text-[10px] text-slate-400">{m.country}</p>
@@ -732,8 +750,8 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
 
           <div className="text-center pt-2">
             <Button asChild size="lg" className="bg-[#281b58] hover:bg-[#382678] !text-white font-bold shadow-md">
-              <Link href="/committee" className="!text-white">
-                Explore Full Organizing Committee & Remits <ArrowRight className="ml-2 size-4" />
+              <Link href={fields.ctaLink1 || "/committee"} className="!text-white">
+                {fields.ctaText1 || "Explore Full Organizing Committee & Remits"} <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
           </div>

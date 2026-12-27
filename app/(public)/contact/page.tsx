@@ -1,6 +1,6 @@
+import { publicConferenceWhere } from "@/lib/config/conference";
+import { readPublicContent } from "@/lib/config/public-content";
 import type { Metadata } from "next";
-import fs from "fs";
-import path from "path";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { GlassCard } from "@/components/cards/glass-card";
 import { PageHeader } from "@/components/common/page-header";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return memoize("contact_metadata", 60000, async () => {
     try {
-      const conf = await prisma.conference.findFirst({ where: { deletedAt: null } });
+      const conf = await prisma.conference.findFirst({ where: publicConferenceWhere() });
       const name = conf?.name || "ICGIT 2026";
       return {
         title: `Contact | ${name}`,
@@ -31,23 +31,16 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ContactPage() {
   const { confName, email, phone, locationStr } = await memoize("contact_page_data", 60000, async () => {
-    let savedConf: { title?: string; venue?: string; supportEmail?: string; phone?: string } = {};
-    try {
-      const sf = path.join(process.cwd(), "storage", "settings.json");
-      if (fs.existsSync(sf)) {
-        const parsed = JSON.parse(fs.readFileSync(sf, "utf8"));
-        if (parsed?.conference) savedConf = parsed.conference;
-      }
-    } catch {}
+    const savedConf = (await readPublicContent()).conference || {};
 
     try {
       const [conf, contactSetting] = await Promise.all([
         prisma.conference.findFirst({
-          where: { deletedAt: null },
+          where: publicConferenceWhere(),
           include: { venue: true }
         }),
         prisma.systemSetting.findFirst({
-          where: { key: "page_content_contact" }
+          where: { key: "page_content_contact", conference: publicConferenceWhere() }
         })
       ]);
 

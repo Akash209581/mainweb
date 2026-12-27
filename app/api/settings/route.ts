@@ -1,6 +1,9 @@
+import { publicConferenceWhere } from "@/lib/config/conference";
+import { dateRange, displayedFacts } from "@/lib/config/public-content";
 import { NextResponse } from "next/server";
 // @ts-expect-error Untyped JS module from admin portal
-import { INITIAL_TRACKS, INITIAL_COMMITTEE } from "@/hansci-novum-admin-portal/app/content-defaults";
+import { INITIAL_COMMITTEE } from "@/hansci-novum-admin-portal/app/content-defaults";
+import defaultTracks from "@/lib/default-tracks.json";
 import fs from "fs";
 import path from "path";
 import { prisma } from "@/lib/prisma/client";
@@ -65,11 +68,52 @@ const DEFAULTS: Settings = {
       "All accepted abstracts are subject to double-blind scientific committee review and presentation requirements."
   },
   assets: {},
-  tracks: INITIAL_TRACKS,
+  tracks: defaultTracks,
   committee: INITIAL_COMMITTEE,
   speakers: [],
   sections: []
 };
+
+/** Public pages read the shared database first, so edits made here have to reach it too. */
+const SHARED_FIELDS: Record<string, string> = {
+  conference_display: "conference",
+  accommodation_pricing: "accommodation",
+  abstract_settings: "abstract",
+  policies: "policies",
+  scientific_tracks: "tracks",
+  organizing_committee: "committee",
+  page_content_home: "sections"
+};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+async function publishChanges(conferenceId: string, before: Settings, incoming: Partial<Settings>, after: Settings) {
+  const rows = await prisma.systemSetting.findMany({
+    where: { conferenceId, key: { in: Object.keys(SHARED_FIELDS) } }
+  });
+  for (const [key, field] of Object.entries(SHARED_FIELDS)) {
+    const saved = rows.find((row) => row.key === key)?.value ?? before[field];
+    if (incoming[field] === undefined || same(saved, after[field])) continue;
+    if (field === "sections" && !after.sections.length) continue;
+    const value = (
+      field === "abstract" ? { ...after.abstract, maxFileSizeMb: after.abstract.maxFileMB } : after[field]
+    ) as Prisma.InputJsonValue;
+    await prisma.systemSetting.upsert({
+      where: { conferenceId_key: { conferenceId, key } },
+      create: { conferenceId, key, value },
+      update: { value }
+    });
+  }
+}
+
+/** Change a value that is already in the shared database; otherwise the file still supplies it. */
+async function updateSaved(key: string, change: (value: unknown) => unknown) {
+  const row = await prisma.systemSetting.findFirst({ where: { key, conference: publicConferenceWhere() } });
+  if (row)
+    await prisma.systemSetting.update({
+      where: { id: row.id },
+      data: { value: change(row.value) as Prisma.InputJsonValue }
+    });
+}
 
 export async function GET() {
   let settings: Settings = { ...DEFAULTS };
@@ -105,12 +149,12 @@ export async function GET() {
         },
         deletedAt: null
       },
-      include: { settings: true }
+      include: { settings: true, venue: true }
     });
     if (conference) {
       const merged: Settings = { ...settings };
       const keys: Record<string, string> = {
-        conference_display: "conference",
+        page_content_home: "sections",
         registration_pricing: "registration",
         accommodation_pricing: "accommodation",
         abstract_settings: "abstract",
@@ -122,11 +166,21 @@ export async function GET() {
       };
       for (const row of conference.settings) {
         const key = keys[row.key];
-        if (key)
+        if (key && (key !== "sections" || Array.isArray(row.value)))
           merged[key] = Array.isArray(row.value)
             ? row.value
             : { ...(merged[key] as object), ...(row.value as object) };
       }
+      const display = conference.settings.find((row) => row.key === "conference_display");
+      merged.conference = {
+        ...merged.conference,
+        ...(conference.startDate && {
+          title: conference.fullName,
+          dates: dateRange(conference.startDate, conference.endDate),
+          venue: [conference.venue?.name, conference.venue?.city].filter(Boolean).join(", ") || merged.conference.venue
+        }),
+        ...displayedFacts(display, conference.updatedAt)
+      };
       const pricing = {
         ...merged.registration,
         accommodation: merged.registration.accommodation || merged.accommodation
@@ -196,7 +250,7 @@ export async function PUT(request?: Request): Promise<Response> {
       } catch {}
     }
 
-    const merged = {
+    const merged: Settings = {
       ...current,
       ...incomingSettings,
       conference: { ...(current.conference || DEFAULTS.conference), ...(incomingSettings.conference || {}) },
@@ -220,6 +274,8 @@ export async function PUT(request?: Request): Promise<Response> {
       create: { conferenceId: conference.id, key: "registration_pricing", value: { ...registration, accommodation } as Prisma.InputJsonValue },
       update: { value: { ...registration, accommodation } as Prisma.InputJsonValue } });
 
+    if (incomingSettings.speakers && !same(incomingSettings.speakers, current.speakers))
+      merged.speakersUpdatedAt = new Date().toISOString();
     fs.writeFileSync(SETTINGS_FILE, JSON.stringify(merged, null, 2), "utf8");
     await prisma.auditLog.create({ data: { action: "admin.settings.updated", entity: "SystemSetting" } });
 
@@ -244,6 +300,8 @@ export async function PUT(request?: Request): Promise<Response> {
         });
       }
     } catch {}
+    await publishChanges(conference.id, current, incomingSettings, merged);
+    invalidateCache();
 
     const version = "v1." + Date.now();
     return NextResponse.json({ ok: true, version });
@@ -314,6 +372,7 @@ export async function POST(request: Request) {
       };
 
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(current, null, 2), "utf8");
+      await updateSaved("document_assets", (assets) => ({ ...(assets as object), [kind]: current.assets[kind] }));
       await prisma.auditLog.create({ data: { action: "admin.document.uploaded", entity: "FileAsset" } });
       invalidateCache();
 
@@ -345,6 +404,9 @@ export async function POST(request: Request) {
           m.id === memberId ? { ...m, photo: photoObj } : m
         );
       }
+      await updateSaved("organizing_committee", (members) =>
+        (members as PublishedContent[]).map((m) => (m.id === memberId ? { ...m, photo: photoObj } : m))
+      );
 
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(current, null, 2), "utf8");
       await prisma.auditLog.create({ data: { action: "admin.photo.uploaded", entity: "FileAsset" } });
@@ -377,6 +439,7 @@ export async function POST(request: Request) {
         current.speakers = current.speakers.map((s: PublishedContent) =>
           s.id === speakerId ? { ...s, photo: photoObj } : s
         );
+        current.speakersUpdatedAt = new Date().toISOString();
       }
 
       fs.writeFileSync(SETTINGS_FILE, JSON.stringify(current, null, 2), "utf8");

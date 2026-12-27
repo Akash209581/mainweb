@@ -1,5 +1,6 @@
 "use server";
 
+import { publicConferenceSlug } from "@/lib/config/conference";
 import { verifySubmissionChallenge } from "@/lib/security/submission-challenge";
 import { auth } from "@/lib/auth/server";
 import { headers } from "next/headers";
@@ -37,7 +38,7 @@ export async function submitRegistrationAction(
     enforceRateLimit(`registration:${ipAddress}`, 5, 60_000);
 
     const parsed = registrationSchema.safeParse({
-      conferenceSlug: formData.get("conferenceSlug") ?? "icgit-2026",
+      conferenceSlug: publicConferenceSlug(),
       packageId: formData.get("packageId") || undefined,
       fullName: formData.get("fullName") || undefined,
       email: formData.get("email"),
@@ -114,7 +115,10 @@ export async function submitHansciRegistrationAction(
     const ipAddress = getClientIp(requestHeaders);
     enforceRateLimit(`registration-hansci:${ipAddress}`, 5, 60_000);
 
-    const parsed = publicRegistrationSchema.safeParse(payload);
+    const parsed = publicRegistrationSchema.safeParse({
+      ...payload,
+      conferenceSlug: publicConferenceSlug()
+    });
 
     if (!parsed.success) {
       return { ok: false, message: formatZodError(parsed.error), status: 400 };

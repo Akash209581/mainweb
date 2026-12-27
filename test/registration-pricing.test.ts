@@ -4,7 +4,7 @@ const { pricing, create, findFirst, transaction } = vi.hoisted(() => {
     create = vi.fn(),
     findFirst = vi.fn();
   const tx = {
-    conference: { findUnique: vi.fn().mockResolvedValue({ id: "conference-id" }) },
+    conference: { findFirst: vi.fn().mockResolvedValue({ id: "conference-id" }) },
     registration: { create, findFirst },
     auditLog: { create: vi.fn().mockResolvedValue({}) }
   };

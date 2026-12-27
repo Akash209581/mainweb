@@ -78,7 +78,7 @@ export async function GET() {
     });
     const [registrations, abstracts, contacts, workflow] = await Promise.all([
       prisma.registration.findMany({
-        where: { deletedAt: null },
+        where: { conferenceId: conference.id, deletedAt: null },
         orderBy: { createdAt: "desc" },
         take: 100
       }),
@@ -222,7 +222,7 @@ export async function PATCH(request: Request) {
       });
       if (kind === "registration") {
         const current = await tx.registration.findFirst({
-          where: { id: recordId, deletedAt: null },
+          where: { id: recordId, conferenceId: conference.id, deletedAt: null },
           include: { payments: { where: { deletedAt: null } } }
         });
         if (!current) throw new PaymentError("Record not found.", 404);

@@ -49,7 +49,6 @@ export async function referenceFetch(
       const invoice = payload.invoice === "on";
       result = await submitHansciRegistrationAction({
         ...payload,
-        conferenceSlug: "icgit-2026",
         fullName: `${payload.first} ${payload.last}`.trim(),
         organization: payload.institution,
         package: payload.exhibition || payload.sponsorship || undefined,

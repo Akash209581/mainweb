@@ -114,8 +114,8 @@ export async function createRegistration(input: RegistrationInput, userId?: stri
 
   try {
     return await prisma.$transaction(async (tx) => {
-      const conference = await tx.conference.findUnique({
-        where: { slug: input.conferenceSlug }
+      const conference = await tx.conference.findFirst({
+        where: { slug: { equals: input.conferenceSlug, mode: "insensitive" }, deletedAt: null }
       });
       if (!conference || conference.deletedAt) throw new NotFoundError("Conference not found.");
 
@@ -266,8 +266,8 @@ export async function createAbstractSubmission(
   authorId: string
 ) {
   return prisma.$transaction(async (tx) => {
-    const conference = await tx.conference.findUnique({
-      where: { slug: input.conferenceSlug }
+    const conference = await tx.conference.findFirst({
+      where: { slug: { equals: input.conferenceSlug, mode: "insensitive" }, deletedAt: null }
     });
     if (!conference || conference.deletedAt) {
       throw new NotFoundError("Conference not found.");

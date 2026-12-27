@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import fs from "fs";
-import path from "path";
+import { readPublicContent } from "@/lib/config/public-content";
 import { PageHeader } from "@/components/common/page-header";
 import { Section } from "@/components/common/section";
 import { SpeakerCard } from "@/components/speakers/speaker-card";
@@ -31,16 +30,7 @@ export default async function SpeakersPage({ searchParams }: SpeakersPageProps) 
   const search = (params.search ?? "").toLowerCase().trim();
   const direction = (params.direction === "desc" ? "desc" : "asc") as "asc" | "desc";
 
-  let settingsSpeakers: Array<{ name: string; role: string; topic: string; organizationName?: string; published?: boolean; photo?: { url?: string } }> = [];
-  try {
-    const sf = path.join(process.cwd(), "storage", "settings.json");
-    if (fs.existsSync(sf)) {
-      const data = JSON.parse(fs.readFileSync(sf, "utf8"));
-      if (Array.isArray(data.speakers) && data.speakers.length > 0) {
-        settingsSpeakers = data.speakers.filter((s: { published?: boolean }) => s.published !== false);
-      }
-    }
-  } catch {}
+  const settingsSpeakers = ((await readPublicContent()).speakers || []).filter((s) => s.published !== false);
 
   let mappedSpeakers: Array<{
     name: string;
@@ -72,7 +62,7 @@ export default async function SpeakersPage({ searchParams }: SpeakersPageProps) 
       name: s.name,
       role: s.role,
       organization: s.organizationName || "Independent",
-      topic: s.topic,
+      topic: s.topic || "",
       imageAssetId: s.photo?.url || null
     }));
   } else {

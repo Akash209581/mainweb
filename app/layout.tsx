@@ -1,3 +1,4 @@
+import { dateRange, readPublicContent } from "@/lib/config/public-content";
 import { publicConferenceWhere } from "@/lib/config/conference";
 import { currentUser } from "@/lib/auth/server";
 import { PublicInputValidation } from '@/components/public-input-validation';
@@ -69,13 +70,13 @@ export async function generateMetadata(): Promise<Metadata> {
             include: { venue: true }
           }),
           prisma.systemSetting.findFirst({
-            where: { key: "seo_metadata" }
+            where: { key: "seo_metadata", conference: publicConferenceWhere() }
           }),
           prisma.themeSetting.findFirst({
-            where: { isActive: true }
+            where: { isActive: true, conference: publicConferenceWhere() }
           }),
           prisma.systemSetting.findFirst({
-            where: { key: "branding_assets" }
+            where: { key: "branding_assets", conference: publicConferenceWhere() }
           })
         ]);
         return {
@@ -156,20 +157,20 @@ export default async function RootLayout({ children }: RootLayoutProps) {
       try {
         const [dbMenuSetting, activeTheme, conf, footerSetting, brandingSetting] = await Promise.all([
           prisma.systemSetting.findFirst({
-            where: { key: "navigation_menu" }
+            where: { key: "navigation_menu", conference: publicConferenceWhere() }
           }),
           prisma.themeSetting.findFirst({
-            where: { isActive: true }
+            where: { isActive: true, conference: publicConferenceWhere() }
           }),
           prisma.conference.findFirst({
             where: publicConferenceWhere(),
             include: { venue: true }
           }),
           prisma.systemSetting.findFirst({
-            where: { key: "page_content_footer" }
+            where: { key: "page_content_footer", conference: publicConferenceWhere() }
           }),
           prisma.systemSetting.findFirst({
-            where: { key: "branding_assets" }
+            where: { key: "branding_assets", conference: publicConferenceWhere() }
           })
         ]);
 
@@ -182,7 +183,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
           name: conf?.name,
           fullName: conf?.fullName,
           dates: conf?.startDate && conf?.endDate
-            ? `${conf.startDate.toLocaleDateString("en-US", { month: "long", day: "numeric" })}-${conf.endDate.toLocaleDateString("en-US", { day: "numeric", year: "numeric" })}`
+            ? dateRange(conf.startDate, conf.endDate)
             : undefined,
           venue: conf?.venue?.name,
           city: conf?.venue?.city,
@@ -192,37 +193,23 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         };
 
         let rawMenuItems = dbMenuSetting?.value as Array<{ label: string; href: string }> | undefined;
-        let fileBranding: { logoUrl?: string; logoText?: string; brandName?: string; brandSubtitle?: string } | null = null;
-        try {
-          const fs = await import("fs");
-          const path = await import("path");
-          const settingsFile = path.join(process.cwd(), "storage", "settings.json");
-          if (fs.existsSync(settingsFile)) {
-            const saved = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
-            if ((!rawMenuItems || !Array.isArray(rawMenuItems) || rawMenuItems.length === 0) && Array.isArray(saved.navigation) && saved.navigation.length > 0) {
-              rawMenuItems = saved.navigation;
-            }
-            if (saved.branding) {
-              fileBranding = saved.branding;
-            }
-            if (saved.conference) {
-              if (saved.conference.title) {
-                conferenceInfo.fullName = saved.conference.title;
-                conferenceInfo.name = saved.conference.title.split("—")[0].trim();
-              }
-              if (saved.conference.dates) conferenceInfo.dates = saved.conference.dates;
-              if (saved.conference.venue) conferenceInfo.venue = saved.conference.venue;
-              if (saved.conference.supportEmail) conferenceInfo.email = saved.conference.supportEmail;
-              if (saved.conference.phone) conferenceInfo.phone = saved.conference.phone;
-            }
-          }
-        } catch {}
+        const content = await readPublicContent();
+        if (!Array.isArray(rawMenuItems) || rawMenuItems.length === 0) rawMenuItems = content.navigation;
+        const facts = content.conference || {};
+        if (facts.title) {
+          conferenceInfo.fullName = facts.title;
+          conferenceInfo.name = facts.title.split("—")[0].trim();
+        }
+        if (facts.dates) conferenceInfo.dates = facts.dates;
+        if (facts.venue) conferenceInfo.venue = facts.venue;
+        if (facts.supportEmail) conferenceInfo.email = facts.supportEmail;
+        if (facts.phone) conferenceInfo.phone = facts.phone;
 
         const branding = {
-          logoUrl: brandingVal.logoUrl || fileBranding?.logoUrl || undefined,
-          logoText: brandingVal.logoText || fileBranding?.logoText || "ICGIT",
-          brandName: brandingVal.brandName || fileBranding?.brandName || conf?.name || CONFERENCE.name,
-          brandSubtitle: brandingVal.brandSubtitle || fileBranding?.brandSubtitle || "GLOBAL INNOVATION & TECHNOLOGY"
+          logoUrl: brandingVal.logoUrl || content.branding?.logoUrl || undefined,
+          logoText: brandingVal.logoText || content.branding?.logoText || "ICGIT",
+          brandName: brandingVal.brandName || content.branding?.brandName || conf?.name || CONFERENCE.name,
+          brandSubtitle: brandingVal.brandSubtitle || content.branding?.brandSubtitle || "GLOBAL INNOVATION & TECHNOLOGY"
         };
 
         const menuItems = normalizeLinkList(rawMenuItems);

@@ -1,5 +1,6 @@
 "use server";
 
+import { publicConferenceSlug } from "@/lib/config/conference";
 import { verifySubmissionChallenge } from "@/lib/security/submission-challenge";
 import { savePublicAbstract } from "@/lib/services/public-abstract.service";
 import { ZodError } from "zod";
@@ -33,7 +34,7 @@ export async function submitAbstractAction(
       .filter(Boolean);
 
     const parsed = abstractSubmissionSchema.safeParse({
-      conferenceSlug: formData.get("conferenceSlug") ?? "icgit-2026",
+      conferenceSlug: publicConferenceSlug(),
       trackId: formData.get("trackId") || undefined,
       title: formData.get("title"),
       abstractText: formData.get("abstractText"),

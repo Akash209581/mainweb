@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/common/page-header";
 import { Section } from "@/components/common/section";
-import fs from "fs";
-import path from "path";
+import { readPublicContent } from "@/lib/config/public-content";
 
 export const dynamic = "force-dynamic";
 
@@ -11,17 +10,10 @@ export const metadata: Metadata = {
   description: "Privacy information and delegate data protection commitments for ICGIT 2026."
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
   let privacyText = "Your personal details will be processed exclusively for conference management, registration, and certification in compliance with international privacy protocols.";
-  try {
-    const settingsFile = path.join(process.cwd(), "storage", "settings.json");
-    if (fs.existsSync(settingsFile)) {
-      const data = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
-      if (data.policies?.privacy) {
-        privacyText = data.policies.privacy;
-      }
-    }
-  } catch {}
+  const saved = (await readPublicContent()).policies?.privacy;
+  if (saved) privacyText = saved;
 
   return (
     <>

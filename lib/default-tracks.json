@@ -1,0 +1,80 @@
+[
+  {
+    "id": "01",
+    "name": "Artificial Intelligence & Autonomous Systems",
+    "category": "Technology & AI",
+    "summary": "Breakthrough machine learning, agentic models, and deep reasoning systems.",
+    "topics": [
+      "Foundational LLMs",
+      "Robotics & Perception",
+      "Autonomous Decisioning",
+      "AI Safety & Ethics"
+    ],
+    "published": true
+  },
+  {
+    "id": "02",
+    "name": "Cloud Architectures & Distributed Systems",
+    "category": "Computing Systems",
+    "summary": "High-scale resilient distributed backends, microservices, and edge computing.",
+    "topics": [
+      "Edge Compute",
+      "Kubernetes & Orchestration",
+      "Fault-tolerant Systems",
+      "Multi-cloud Resilience"
+    ],
+    "published": true
+  },
+  {
+    "id": "03",
+    "name": "Cybersecurity, Zero Trust & Cryptography",
+    "category": "Security",
+    "summary": "Next-gen threat intelligence, cryptographic protocols, and infrastructure security.",
+    "topics": [
+      "Post-quantum Cryptography",
+      "Zero Trust Architecture",
+      "Cloud Security",
+      "Vulnerability Research"
+    ],
+    "published": true
+  },
+  {
+    "id": "04",
+    "name": "FinTech, Blockchain & Digital Economy",
+    "category": "Economics & Tech",
+    "summary": "Decentralized consensus, financial intelligence, and digital currency infrastructure.",
+    "topics": [
+      "Algorithmic Finance",
+      "Smart Contracts",
+      "Payment Protocols",
+      "DeFi Compliance"
+    ],
+    "published": true
+  },
+  {
+    "id": "05",
+    "name": "Biomedical Engineering & Digital Health",
+    "category": "Health & Life Sciences",
+    "summary": "Clinical informatics, genomic computations, and medical robotics.",
+    "topics": [
+      "Clinical AI",
+      "Medical Imaging",
+      "Wearable Health Sensors",
+      "Health Data Privacy"
+    ],
+    "published": true
+  },
+  {
+    "id": "06",
+    "name": "Sustainable Energy & Smart Urban Mobility",
+    "category": "Sustainability",
+    "summary": "Renewable energy distribution, smart grids, and autonomous transit solutions.",
+    "topics": [
+      "Grid Decarbonization",
+      "Electric Vehicle Networks",
+      "Smart City Logistics",
+      "IoT Sensor Grids"
+    ],
+    "published": true
+  }
+]

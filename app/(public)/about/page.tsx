@@ -1,3 +1,4 @@
+import { readPublicContent } from "@/lib/config/public-content";
 import type { Metadata } from "next";
 import fs from "node:fs";
 import path from "node:path";
@@ -33,12 +34,11 @@ export default async function AboutPage() {
   const content = await memoize("about_page_home_content", 5000, async () => {
     let localSections: HomeSection[] = [];
     let localTracks: Track[] = [];
-    let localDates: string | undefined;
+    const localDates = (await readPublicContent()).conference?.dates;
     try {
       const saved = JSON.parse(fs.readFileSync(path.join(process.cwd(), "storage", "settings.json"), "utf8"));
       if (Array.isArray(saved.sections)) localSections = saved.sections;
       localTracks = publishedTracks(saved.tracks);
-      localDates = saved.conference?.dates;
     } catch {}
     try {
       const conference = await prisma.conference.findFirst({

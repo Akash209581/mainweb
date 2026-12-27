@@ -34,7 +34,10 @@ const text = (max: number, min = 1) =>
   z
     .string()
     .trim()
-    .min(min, "This field is required.")
+    .min(min, {
+      error: (issue) =>
+        issue.input ? `Enter at least ${min} characters.` : "This field is required."
+    })
     .max(max)
     .refine(
       (v) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v),

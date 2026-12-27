@@ -96,6 +96,22 @@ describe("public input boundaries", () => {
     expect(conferenceQuerySchema.safeParse({ ...q, message: "x" }).success).toBe(false);
     expect(conferenceQuerySchema.safeParse({ ...q, privacy: false }).success).toBe(false);
   });
+  it("tells visitors a short query is too short, not missing", () => {
+    const messages = (message: string) =>
+      conferenceQuerySchema
+        .safeParse({
+          name: "Ana Doe",
+          email: base.email,
+          subject: "Other",
+          message,
+          privacy: true
+        })
+        .error?.issues.map((issue) => issue.message);
+    expect(messages("Hello")).toEqual(["Enter at least 12 characters."]);
+    expect(messages("")).toEqual(["This field is required."]);
+    expect(messages("   ")).toEqual(["This field is required."]);
+    expect(messages("Hello there!")).toBeUndefined();
+  });
   it("validates abstract coauthors and declarations", () => {
     const a = {
       ...base,

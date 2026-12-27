@@ -2186,9 +2186,9 @@
       "textIndex": 0,
       "id": "23",
       "selector": ".reference-body > main:nth-of-type(1) > section:nth-of-type(3) > details:nth-of-type(1) > p:nth-of-type(1)",
-      "original": "No. These are proposed hematology themes. Final session titles, speakers, chairs and schedules require confirmation by the scientific committee.",
-      "label": "No. These are proposed hematology themes. Final session titles, speakers, chairs and sched",
-      "value": "No. These are proposed hematology themes. Final session titles, speakers, chairs and schedules require confirmation by the scientific committee."
+      "original": "No. These are proposed themes. Final session titles, speakers, chairs and schedules require confirmation by the scientific committee.",
+      "label": "No. These are proposed themes. Final session titles, speakers, chairs and sched",
+      "value": "No. These are proposed themes. Final session titles, speakers, chairs and schedules require confirmation by the scientific committee."
     },
     {
       "textIndex": 0,

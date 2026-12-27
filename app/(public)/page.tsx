@@ -1,11 +1,10 @@
+import { readPublicContent } from "@/lib/config/public-content";
 import { publicConferenceWhere } from "@/lib/config/conference";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma/client";
 import { HomeClient, type ConferenceInfo, DEFAULT_FALLBACK_SPEAKERS, DEFAULT_FALLBACK_TRACKS } from "@/components/home/home-client";
 import { memoize } from "@/lib/cache";
 
-import fs from "fs";
-import path from "path";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
           include: { venue: true }
         }),
         prisma.systemSetting.findFirst({
-          where: { key: "seo_metadata" }
+          where: { key: "seo_metadata", conference: publicConferenceWhere() }
         })
       ]);
 
@@ -49,20 +48,7 @@ export default async function HomePage() {
     "home_page_data_live",
     5000,
     async () => {
-      let savedSettings: {
-        sections?: Array<{ id: string; name?: string; visible?: boolean; fields?: Record<string, string | undefined> }>;
-        committee?: Array<{ id: string; name: string; role: string; published?: boolean; photo?: { url?: string } | null }>;
-        speakers?: Array<{ id: string; name: string; role: string; organizationName?: string; topic?: string; bio?: string; published?: boolean; photo?: { url?: string } | null }>;
-        tracks?: Array<{ id: string; name: string; summary?: string; description?: string; published?: boolean }>;
-        conference?: { title?: string; dates?: string; venue?: string; deadline?: string; supportEmail?: string; phone?: string };
-      } | null = null;
-
-      try {
-        const sf = path.join(process.cwd(), "storage", "settings.json");
-        if (fs.existsSync(sf)) {
-          savedSettings = JSON.parse(fs.readFileSync(sf, "utf8"));
-        }
-      } catch {}
+      const savedSettings = await readPublicContent();
 
       try {
         const [speakers, tracks, conf, activeTheme] = await Promise.all([
@@ -80,7 +66,7 @@ export default async function HomePage() {
             include: { venue: true, settings: { where: { key: "page_content_home" } } }
           }),
           prisma.themeSetting.findFirst({
-            where: { isActive: true }
+            where: { isActive: true, conference: publicConferenceWhere() }
           })
         ]);
 

@@ -255,7 +255,6 @@ export function RegistrationForm({ initialCountries = [], customPricing }: Regis
 
     try {
       const payload = {
-        conferenceSlug: "icgit-2026",
         first: data.first,
         last: data.last,
         fullName: `${data.first} ${data.last}`.trim(),
