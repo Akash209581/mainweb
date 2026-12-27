@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/buttons/button";
 import { CountdownCard } from "@/components/countdown/countdown-card";
+import { ConferenceHero } from "@/components/home/conference-hero";
 import { VerificationChallenge } from "@/components/forms/verification-challenge";
 import { submitContactAction } from "@/actions/contact.actions";
 
@@ -398,56 +399,23 @@ export function HomeClient({ speakers, tracks, customContent, conferenceInfo, th
     const ctaLink1 = fields.ctaLink1 || "/abstracts";
     const ctaText2 = fields.ctaText2 || "Register Now";
     const ctaLink2 = fields.ctaLink2 || "/registration";
-    const rawHeroImg = fields.heroImage || themeTokens?.heroBannerUrl || "/about_banner.avif";
-    const heroImage = resolveImgSrc(rawHeroImg);
     const heroVenue = fields.heroVenue || `${confVenue}, ${confCity}`;
     const heroDates = fields.heroDates || confDates;
     const heroMode = fields.heroMode || confMode;
 
     return (
-      <section id="home" key="hero" className="home-hero flex items-start pt-20 pb-4 sm:pt-20 sm:pb-6">
-        <div className="container relative z-10 grid items-start gap-8 px-4 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-10">
-          <div className="max-w-2xl pt-1 sm:pt-2">
-            <span className="mb-4 inline-flex w-fit items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#281b58]">
-              <CalendarDays className="mr-2 size-3.5 text-amber-600" /> {badge}
-            </span>
-            <h1 className="font-heading text-4xl sm:text-6xl lg:text-[4.25rem] font-bold leading-[1.08] sm:leading-[0.98] text-[#1a153a] tracking-tight">
-              {title}
-              <span className="mt-2 block text-[#281b58]">{titleColor}</span>
-            </h1>
-            <div className="my-5 h-px w-20 bg-amber-500" />
-            <p className="max-w-xl text-sm sm:text-base leading-relaxed sm:leading-7 text-[#4b4568] text-justify font-normal">{description}</p>
-            <div className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-xs font-semibold text-[#4b4568]">
-              <span className="flex items-center gap-2"><MapPin className="size-4 text-amber-600 shrink-0" /> {heroVenue}</span>
-              <span className="flex items-center gap-2"><CalendarDays className="size-4 text-amber-600 shrink-0" /> {heroDates}</span>
-              <span className="flex items-center gap-2"><Globe className="size-4 text-amber-600 shrink-0" /> {heroMode}</span>
-            </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="bg-[#281b58] hover:bg-[#382678] font-bold !text-white shadow-xl shadow-indigo-950/30">
-                <Link href={ctaLink1} className="!text-white">{ctaText1}</Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="border-slate-300 bg-white/90 font-semibold text-[#1a153a] hover:bg-white shadow-sm">
-                <Link href={ctaLink2}>{ctaText2}</Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="relative lg:-mr-16">
-            <div className="hero-art relative overflow-hidden border-l-8 border-amber-500/70 bg-violet-950">
-              <img src={heroImage} alt={`${confName} conference experience`} className="aspect-[1.2/0.86] w-full object-cover object-center" />
-              <div className="absolute inset-0 bg-gradient-to-tr from-[#1a153a]/25 via-transparent to-transparent" />
-            </div>
-            <div className="home-stat-bar relative sm:absolute sm:-bottom-8 sm:left-8 sm:right-4 mt-4 sm:mt-0 grid grid-cols-2 gap-2 sm:gap-px rounded-2xl bg-[#281b58] p-4 text-white sm:grid-cols-4 sm:p-5 shadow-2xl border border-indigo-900/50">
-              {[["2,000+", "Attendees"], ["80+", "Countries"], [`${speakers.length || 40}+`, "Speakers"], ["200+", "Organizations"]].map(([value, label]) => (
-                <div key={label} className="border-white/10 px-3 py-2 text-center sm:border-r last:border-0 bg-white/5 sm:bg-transparent rounded-lg sm:rounded-none">
-                  <p className="font-heading text-xl sm:text-2xl font-bold text-white">{value}</p>
-                  <p className="mt-1 text-[10px] uppercase tracking-wider text-white/70">{label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      <ConferenceHero
+        key="hero"
+        series={title}
+        topic={titleColor}
+        description={description}
+        notice={badge}
+        dates={heroDates}
+        venue={heroVenue}
+        format={heroMode}
+        primary={{ label: ctaText2, href: ctaLink2 }}
+        secondary={{ label: ctaText1, href: ctaLink1 }}
+      />
     );
   }
 

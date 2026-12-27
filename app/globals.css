@@ -223,39 +223,115 @@ body {
 .conference-home .text-amber-400 { color: rgb(139 98 26); }
 .conference-home .shadow-violet-600\/30 { box-shadow: 0 12px 26px rgb(43 32 101 / 0.18); }
 
-.home-hero {
+/* Homepage hero and the header above it. Every shade keeps the hue of the theme's primary
+   colour, so each conference gets its own version of the same design. */
+:root {
+  --hero-field: #211454;
+  --hero-far: #45279a;
+  --hero-near: #8460f0;
+  --hero-pale: #d9ccff;
+  --hero-gutter: max(clamp(20px, 5vw, 72px), calc((100vw - 1440px) / 2 + 72px));
+}
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --hero-field: oklch(from rgb(var(--color-primary)) 0.24 0.105 h);
+    --hero-far: oklch(from rgb(var(--color-primary)) 0.38 0.16 h);
+    --hero-near: oklch(from rgb(var(--color-primary)) 0.6 0.2 h);
+    --hero-pale: oklch(from rgb(var(--color-primary)) 0.87 0.07 h);
+  }
+}
+.hero, .hero-brand { font-family: Archivo, "DM Sans", Arial, sans-serif; }
+.hero-brand { font-size: 24px; font-weight: 800; font-stretch: 125%; line-height: 1; color: #fff; white-space: nowrap; }
+.hero-header-inner { padding-inline: var(--hero-gutter); }
+.hero-field {
   position: relative;
-  min-height: auto;
+  display: flex;
+  min-height: max(580px, calc(100svh - 122px));
   overflow: hidden;
-  background: linear-gradient(108deg, #fffefb 0%, #fffefb 52%, #f6f1e9 100%);
+  background: var(--hero-field);
+  color: #fff;
 }
-
-.home-hero::after {
-  content: "";
-  position: absolute;
-  right: -7%;
-  bottom: -24%;
-  width: 42%;
-  height: 70%;
-  border-radius: 50%;
-  background: rgb(231 220 200 / 0.34);
-  filter: blur(12px);
+.hero-skyline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.hero-skyline path { fill: none; stroke-width: 3.2; transform-origin: 0 100%; animation: hero-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hero-skyline .hero-bars-far { stroke: var(--hero-far); }
+.hero-skyline .hero-bars-near { stroke: var(--hero-near); animation-delay: 0.08s; }
+.hero-skyline .hero-bars-tall { stroke: var(--hero-pale); animation-delay: 0.16s; }
+.hero-skyline .hero-bars-venue { stroke: rgb(var(--color-accent)); animation-delay: 0.24s; }
+.hero-skyline text { fill: rgb(var(--color-accent)); font-size: 18px; font-weight: 600; }
+@keyframes hero-rise { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .hero-skyline path { animation: none; } }
+.hero-copy { position: relative; width: 100%; padding: clamp(108px, calc(24svh - 66px), 150px) var(--hero-gutter) clamp(84px, 12svh, 128px); }
+/* !important: the site-wide paragraph size above is also !important. */
+.hero-notice { margin-bottom: 14px; font-size: 17px !important; font-weight: 600; color: rgb(var(--color-accent)); }
+.hero h1 {
+  /* The smallest of: a share of the width, a share of the height, and what the longest word allows. */
+  font-size: calc(
+    min(7.2vw, 11.6svh, 118px, 47vw / (var(--title-letters) * 0.62)) * var(--title-scale)
+  );
+  max-width: 50vw;
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 0.94;
+  letter-spacing: -0.025em;
 }
-
-.home-hero h1 { letter-spacing: -0.035em; }
-.home-hero .hero-art {
-  border-radius: 46% 0 0 28% / 34% 0 0 72%;
-  box-shadow: -24px 25px 55px rgb(43 32 101 / 0.16);
+.hero-series {
+  display: block;
+  margin-bottom: clamp(14px, 2.9svh, 26px);
+  font-size: clamp(18px, 1.65vw, 25px);
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--hero-pale);
 }
-.home-stat-bar { box-shadow: 0 16px 35px rgb(43 32 101 / 0.2); }
-.conference-home .home-stat-bar { display: none; }
-.home-stat-bar .text-white { color: #ffffff !important; }
-.home-stat-bar .text-white\/60 { color: rgb(255 255 255 / 0.68) !important; }
+.hero-description { max-width: 34em; margin-top: clamp(16px, 3.1svh, 28px); font-size: clamp(17px, 1.52vw, 22px) !important; line-height: 1.4; color: var(--hero-pale); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: clamp(22px, 4svh, 36px); }
+.hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 58px;
+  padding: 0 29px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  font-size: 19px;
+  font-weight: 700;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.hero-actions .hero-primary { background: rgb(var(--color-accent)); color: #0e0a26; }
+.hero-actions .hero-primary:hover { background: #fff; }
+.hero-actions .hero-secondary { border-color: var(--hero-near); background: var(--hero-field); color: #fff; }
+.hero-actions .hero-secondary:hover { border-color: #fff; }
+.hero a:focus-visible { outline: 3px solid var(--hero-pale); outline-offset: 3px; }
+.hero-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  min-height: 122px;
+  padding: 24px var(--hero-gutter);
+  background: #fff;
+  color: var(--hero-field);
+}
+.hero-strip dl { display: flex; flex-wrap: wrap; gap: 20px clamp(28px, calc(11vw - 78px), 98px); }
+.hero-fact { font-size: clamp(20px, 1.88vw, 27px); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+.hero-detail { margin-top: 4px; font-size: 17px; line-height: 1.3; color: #55507a; }
+.hero-strip > a { flex: none; padding-bottom: 3px; border-bottom: 2px solid; font-size: 18px; font-weight: 700; color: color-mix(in srgb, var(--hero-near) 70%, var(--hero-field)); }
 
 @media (max-width: 1023px) {
-  .home-hero { min-height: auto; }
-  .home-hero::after { display: none; }
-  .home-hero .hero-art { border-radius: 20% 0 0 20%; }
+  /* The city moves below the words, enlarged so its landmarks fill the width. */
+  .hero-field { min-height: 0; }
+  .hero-copy { padding: 116px var(--hero-gutter) 62vw; }
+  .hero h1 { max-width: none; font-size: calc(min(13vw, 92px, 88vw / (var(--title-letters) * 0.69)) * var(--title-scale)); }
+  .hero-skyline { inset: auto 0 0 auto; width: 135vw; height: auto; }
+}
+@media (max-width: 639px) {
+  .hero-copy { padding-bottom: 92vw; }
+  .hero-skyline { width: 200vw; }
+  .hero-skyline text { font-size: 24px; }
+  .hero-actions a { flex: 1 1 auto; min-height: 54px; font-size: 17px; }
+  .hero-strip { flex-direction: column; align-items: flex-start; }
+  .hero-strip dl { flex-direction: column; }
 }
 
 input, textarea {

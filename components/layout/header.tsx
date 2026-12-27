@@ -28,6 +28,11 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const isHome = ["", "/ICGIT"].includes(pathname.replace(/\/$/, ""));
+  // The homepage hero can be hidden in the admin; the see-through header needs it behind.
+  const [hasHero, setHasHero] = useState(true);
+  useEffect(() => setHasHero(document.querySelector(".hero") !== null), [pathname]);
+  const overHero = isHome && hasHero && !scrolled && !open;
   const [activeHref, setActiveHref] = useState<string>("");
 
   useEffect(() => {
@@ -54,7 +59,10 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
       setActiveHref(items[0]?.href || "/");
     } else {
       const match = items.find(
-        (i) => i.href === pathname || i.href === pathname + "/" || (pathname.startsWith(i.href) && i.href !== "/" && !i.href.startsWith("/#"))
+        (i) =>
+          i.href === pathname ||
+          i.href === pathname + "/" ||
+          (pathname.startsWith(i.href) && i.href !== "/" && !i.href.startsWith("/#"))
       );
       if (match) {
         setActiveHref(match.href);
@@ -107,35 +115,63 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 border-b transition duration-300",
-        scrolled
-          ? "border-border/60 bg-white/95 shadow-soft backdrop-blur-2xl"
-          : "border-transparent bg-white/90 backdrop-blur-lg"
+        overHero
+          ? "border-transparent bg-transparent"
+          : scrolled
+            ? "border-border/60 bg-white/95 shadow-soft backdrop-blur-2xl"
+            : "border-transparent bg-white/90 backdrop-blur-lg"
       )}
     >
-      <div className="container max-w-[1440px] flex h-20 items-center justify-between gap-2 sm:gap-4 px-4 sm:px-6">
-        <Link href="/" className="focus-ring flex items-center gap-2.5 sm:gap-3 rounded-md shrink-0 mr-1 xl:mr-2" aria-label={`${brandName} home`}>
+      <div
+        className={cn(
+          "flex h-20 items-center justify-between gap-2 sm:gap-4",
+          isHome && hasHero
+            ? "hero-header-inner"
+            : "container max-w-[1440px] px-4 sm:px-6"
+        )}
+      >
+        <Link
+          href="/"
+          className="focus-ring flex items-center gap-2.5 sm:gap-3 rounded-md shrink-0 mr-1 xl:mr-2"
+          aria-label={`${brandName} home`}
+        >
           {brandLogoUrl ? (
             <img
               src={brandLogoUrl}
               alt={brandName}
               className="size-9 sm:size-10 rounded-xl object-contain shadow-md shadow-violet-600/20 bg-white border border-slate-200 shrink-0"
             />
-          ) : (
+          ) : overHero ? null : (
             <div className="grid size-9 sm:size-10 place-items-center rounded-xl bg-gradient-to-tr from-violet-600 to-indigo-600 text-white font-bold text-xs shadow-md shadow-violet-600/20 tracking-wider shrink-0">
               {brandLogoText}
             </div>
           )}
-          <span className="flex flex-col justify-center shrink-0">
-            <span className="block font-heading text-lg sm:text-xl font-bold text-foreground leading-tight whitespace-nowrap">{brandName}</span>
-            <span className="hidden text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-muted sm:block leading-tight whitespace-nowrap mt-0.5">{brandSubtitle}</span>
-          </span>
+          {overHero ? (
+            <span className="hero-brand">{brandName}</span>
+          ) : (
+            <span className="flex flex-col justify-center shrink-0">
+              <span className="block font-heading text-lg sm:text-xl font-bold text-foreground leading-tight whitespace-nowrap">
+                {brandName}
+              </span>
+              <span className="hidden text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-muted sm:block leading-tight whitespace-nowrap mt-0.5">
+                {brandSubtitle}
+              </span>
+            </span>
+          )}
         </Link>
 
-        <nav className="hidden items-center gap-1 xl:gap-2 lg:flex shrink-0 flex-nowrap" aria-label="Primary navigation">
+        <nav
+          className="hidden items-center gap-1 xl:gap-2 xl:flex shrink-0 flex-nowrap"
+          aria-label="Primary navigation"
+        >
           {items.map((item) => {
             const isCurrent =
               activeHref === item.href ||
-              (!activeHref.includes("#") && (pathname === item.href || (pathname.startsWith(item.href) && item.href !== "/" && !item.href.startsWith("/#"))));
+              (!activeHref.includes("#") &&
+                (pathname === item.href ||
+                  (pathname.startsWith(item.href) &&
+                    item.href !== "/" &&
+                    !item.href.startsWith("/#"))));
 
             return (
               <Link
@@ -144,9 +180,14 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
                 onClick={(e) => handleNavClick(e, item.href)}
                 className={cn(
                   "focus-ring px-2 xl:px-2.5 py-1 text-[13px] xl:text-[14px] font-medium transition-all duration-200 border-b-2 whitespace-nowrap shrink-0",
-                  isCurrent
-                    ? "border-[#b4935b] text-[#102e4c] font-semibold"
-                    : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
+                  overHero
+                    ? cn(
+                        "text-white hover:border-white",
+                        isCurrent ? "border-white font-semibold" : "border-transparent"
+                      )
+                    : isCurrent
+                      ? "border-[#b4935b] text-[#102e4c] font-semibold"
+                      : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
                 )}
               >
                 {item.label}
@@ -155,8 +196,17 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
           })}
         </nav>
 
-        <div className="hidden items-center gap-2 xl:gap-3 lg:flex shrink-0">
-          <Button asChild size="sm" className="bg-violet-600 hover:bg-violet-500 text-white border-0 font-bold whitespace-nowrap shrink-0 px-3.5 py-2">
+        <div className="hidden items-center gap-2 xl:gap-3 xl:flex shrink-0">
+          <Button
+            asChild
+            size="sm"
+            className={cn(
+              "border-0 font-bold whitespace-nowrap shrink-0 px-3.5 py-2",
+              overHero
+                ? "bg-white hover:bg-slate-100 text-[#211454] shadow-none"
+                : "bg-violet-600 hover:bg-violet-500 text-white"
+            )}
+          >
             <Link
               href="/registration"
               onClick={() => {
@@ -175,7 +225,12 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
 
         <button
           type="button"
-          className="focus-ring inline-flex size-11 items-center justify-center rounded-lg border border-border/45 bg-surface/60 text-foreground lg:hidden"
+          className={cn(
+            "focus-ring inline-flex size-11 items-center justify-center rounded-lg border xl:hidden",
+            overHero
+              ? "border-white/50 text-white"
+              : "border-border/45 bg-surface/60 text-foreground"
+          )}
           aria-label="Open navigation menu"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
@@ -185,12 +240,19 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
       </div>
 
       {open ? (
-        <div className="border-t border-border/40 bg-background/95 px-4 pb-6 pt-3 backdrop-blur-2xl lg:hidden">
-          <nav className="mx-auto flex max-w-[1400px] flex-col gap-1" aria-label="Mobile navigation">
+        <div className="border-t border-border/40 bg-background/95 px-4 pb-6 pt-3 backdrop-blur-2xl xl:hidden">
+          <nav
+            className="mx-auto flex max-w-[1400px] flex-col gap-1"
+            aria-label="Mobile navigation"
+          >
             {items.map((item) => {
               const isCurrent =
                 activeHref === item.href ||
-                (!activeHref.includes("#") && (pathname === item.href || (pathname.startsWith(item.href) && item.href !== "/" && !item.href.startsWith("/#"))));
+                (!activeHref.includes("#") &&
+                  (pathname === item.href ||
+                    (pathname.startsWith(item.href) &&
+                      item.href !== "/" &&
+                      !item.href.startsWith("/#"))));
 
               return (
                 <Link
@@ -212,7 +274,10 @@ export function Header({ items = NAVIGATION_ITEMS, branding }: HeaderProps) {
               );
             })}
             <div className="mt-4 flex flex-col gap-3">
-              <Button asChild className="bg-violet-600 hover:bg-violet-500 text-white border-0 font-bold">
+              <Button
+                asChild
+                className="bg-violet-600 hover:bg-violet-500 text-white border-0 font-bold"
+              >
                 <Link
                   href="/registration"
                   onClick={() => {
